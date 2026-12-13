@@ -178,7 +178,54 @@
       "popupBlocked": "Seu navegador bloqueou a janela de login. Permita pop-ups ou tente novamente.",
       "network": "Falha de conexão. Verifique sua internet e tente novamente.",
       "accountExists": "Já existe uma conta com este e-mail usando outro método de login.",
-      "generic": "Não foi possível entrar. Tente novamente."
+      "generic": "Não foi possível entrar. Tente novamente.",
+      "invalidEmail": "Digite um e-mail válido.",
+      "missingPassword": "Digite sua senha.",
+      "weakPassword": "A senha precisa ter pelo menos 6 caracteres.",
+      "emailInUse": "Este e-mail já está cadastrado. Se você entrou antes com Google ou Apple, use o mesmo botão acima; caso contrário, entre com sua senha ou use \"Esqueci minha senha\".",
+      "invalidCredential": "E-mail ou senha incorretos. Se você criou sua conta com Google ou Apple, entre pelo botão correspondente acima.",
+      "userDisabled": "Esta conta foi desativada. Fale com o suporte.",
+      "tooManyRequests": "Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.",
+      "operationNotAllowed": "O login com e-mail e senha ainda não está disponível. Use Google ou Apple por enquanto.",
+      "requiresRecentLogin": "Por segurança, entre novamente e tente de novo.",
+      "signUpGeneric": "Não foi possível criar sua conta. Tente novamente.",
+      "resetGeneric": "Não foi possível enviar o e-mail de redefinição. Tente novamente.",
+      "verifyGeneric": "Não foi possível enviar o e-mail de confirmação. Tente novamente."
+    },
+    "email": {
+      "or": "ou",
+      "modeLabel": "Entrar ou criar conta",
+      "signInTab": "Entrar",
+      "signUpTab": "Criar conta",
+      "emailLabel": "E-mail",
+      "passwordLabel": "Senha",
+      "passwordHint": "Mínimo de 6 caracteres.",
+      "showPassword": "Mostrar senha",
+      "hidePassword": "Ocultar senha",
+      "forgotPassword": "Esqueci minha senha",
+      "submitSignIn": "Entrar com e-mail",
+      "submitSignUp": "Criar conta",
+      "creatingAccount": "Criando conta...",
+      "sending": "Enviando...",
+      "resetTitle": "Redefinir senha",
+      "resetDescription": "Informe o e-mail da sua conta e enviaremos um link para criar uma nova senha.",
+      "resetSubmit": "Enviar link",
+      "resetSent": "Se existir uma conta com {{email}}, enviamos um link para redefinir a senha. Confira também o spam.",
+      "backToSignIn": "Voltar para o login"
+    },
+    "verify": {
+      "metaTitle": "Confirme seu e-mail",
+      "title": "Confirme seu e-mail",
+      "description": "Enviamos um link de confirmação para {{email}}. Abra o e-mail e toque no link para ativar sua conta.",
+      "spamHint": "Não encontrou? Confira as pastas de spam e promoções.",
+      "sendFailed": "Não conseguimos enviar o e-mail de confirmação. Toque em \"Reenviar e-mail\".",
+      "checkButton": "Já confirmei",
+      "checking": "Verificando...",
+      "notYet": "Ainda não identificamos a confirmação. Abra o link do e-mail e tente de novo.",
+      "resend": "Reenviar e-mail",
+      "resendIn": "Reenviar em {{seconds}}s",
+      "resent": "E-mail reenviado. Confira sua caixa de entrada e o spam.",
+      "useOtherAccount": "Usar outra conta"
     }
   },
   "landing": {
@@ -598,6 +645,10 @@
       "stylePreference": {
         "title": "Quais peças o John deve considerar para você?",
         "subtitle": "Isso define quais tipos de roupa aparecem no seu guarda-roupa e como o John monta seus looks."
+      },
+      "name": {
+        "title": "Como podemos chamar você?",
+        "subtitle": "John vai usar seu nome nas conversas e no seu perfil."
       }
     },
     "archetypes": {
@@ -670,6 +721,12 @@
       "menswear": "Moda masculina",
       "womenswear": "Moda feminina",
       "both": "Ambas"
+    },
+    "name": {
+      "label": "Seu nome",
+      "placeholder": "Ex.: Ana Souza",
+      "required": "Digite seu nome para continuar.",
+      "saveError": "Não foi possível salvar seu nome. Tente novamente."
     }
   },
   "notFound": {

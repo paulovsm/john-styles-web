@@ -6,7 +6,7 @@ import { useUserProfileContext } from '../../contexts/UserProfileContext';
 import Loading from './Loading';
 
 export default function ProtectedRoute({ children }) {
-    const { currentUser, loading } = useAuth();
+    const { currentUser, loading, needsEmailVerification } = useAuth();
     const { profile, isLoadingProfile } = useUserProfileContext();
     const { t } = useTranslation();
     const location = useLocation();
@@ -22,6 +22,12 @@ export default function ProtectedRoute({ children }) {
 
     if (!currentUser) {
         return <Navigate to="/login" />;
+    }
+
+    // Email/password accounts confirm their address before anything else: the
+    // AI routes refuse them server-side until they do.
+    if (needsEmailVerification) {
+        return <Navigate to="/verify-email" replace />;
     }
 
     // If user is logged in but hasn't completed onboarding, redirect to onboarding

@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     }
 
     try {
-        const { uid } = await requireAuth(req);
+        const { uid } = await requireAuth(req, { requireVerifiedEmail: true });
 
         const { message, language, experience, userProfile, wardrobeItems, chatHistory } = req.body || {};
         validateText(message, 'message');

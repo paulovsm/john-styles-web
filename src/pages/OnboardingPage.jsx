@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUserProfileContext } from '../contexts/UserProfileContext';
+import { useAuth } from '../contexts/AuthContext';
 import { geminiService } from '../services/api/geminiService';
 import { colorToHex } from '../utils/colorMap';
 import Loading from '../components/common/Loading';
@@ -46,6 +47,10 @@ const DISLIKES = [
 // app offers. It is the STYLING REGISTER (which clothes), deliberately separate
 // from `archetypes`, which is the AESTHETIC (classic, streetwear, ...).
 const STEPS = ['stylePreference', 'archetypes', 'colors', 'occasions', 'body', 'dislikes', 'review'];
+// Email/password accounts arrive with no name (Google/Apple bring one), so they
+// get one extra step up front; it is saved to the Firebase profile.
+const NAME_STEP = 'name';
+const MAX_NAME_LENGTH = 80;
 
 // Normalize values (possibly from the AI in a different case, e.g. "azul") to
 // the wizard's canonical option values so chips highlight/match correctly.
@@ -81,7 +86,11 @@ export default function OnboardingPage() {
     const { t } = useTranslation();
     const experience = useExperience();
     const { profile, updateProfile } = useUserProfileContext();
+    const { currentUser, updateDisplayName } = useAuth();
     const navigate = useNavigate();
+    // Decided once: the step list must not shift under the user after the name
+    // is saved mid-flow.
+    const [steps] = useState(() => (currentUser?.displayName?.trim() ? STEPS : [NAME_STEP, ...STEPS]));
     const occasionOptions = experience.expandedOccasions ? UNIVERSAL_OCCASIONS : BASE_OCCASIONS;
 
     // Restore an in-progress draft — iOS silently evicts backgrounded tabs, and
@@ -95,17 +104,26 @@ export default function OnboardingPage() {
         }
     })();
 
-    const [step, setStep] = useState(() => draft?.step ?? 0);
+    // Restore by step id (older drafts only have the index): the name step may
+    // be present in one session and gone in the next.
+    const [step, setStep] = useState(() => {
+        const byId = draft?.stepId ? steps.indexOf(draft.stepId) : -1;
+        if (byId >= 0) return byId;
+        return Math.min(Math.max(draft?.step ?? 0, 0), steps.length - 1);
+    });
     const [sel, setSel] = useState(() => ({ ...initSelection(profile, occasionOptions), ...(draft?.sel || {}) }));
+    const [name, setName] = useState(() => currentUser?.displayName || '');
+    const [nameError, setNameError] = useState('');
+    const [savingName, setSavingName] = useState(false);
 
     // Persist the draft on every change.
     useEffect(() => {
         try {
-            localStorage.setItem(DRAFT_KEY, JSON.stringify({ step, sel }));
+            localStorage.setItem(DRAFT_KEY, JSON.stringify({ step, stepId: steps[step], sel }));
         } catch {
             // Best-effort; storage may be full or blocked (private mode).
         }
-    }, [step, sel]);
+    }, [step, steps, sel]);
     // AI free-text escape hatch
     const [aiOpen, setAiOpen] = useState(false);
     const [aiText, setAiText] = useState('');
@@ -120,9 +138,34 @@ export default function OnboardingPage() {
     };
     const setField = (field, value) => setSel((s) => ({ ...s, [field]: value }));
 
-    const stepId = STEPS[step];
-    const isLast = step === STEPS.length - 1;
-    const progress = Math.round(((step + 1) / STEPS.length) * 100);
+    const stepId = steps[step];
+    const isLast = step === steps.length - 1;
+    const progress = Math.round(((step + 1) / steps.length) * 100);
+
+    const saveName = async () => {
+        const trimmed = name.trim();
+        if (!trimmed) {
+            setNameError(t('onboarding.name.required', 'Digite seu nome para continuar.'));
+            return;
+        }
+        setSavingName(true);
+        setNameError('');
+        try {
+            await updateDisplayName(trimmed);
+            setStep((s) => s + 1);
+        } catch (err) {
+            console.error('Could not save display name', err);
+            setNameError(t('onboarding.name.saveError', 'Não foi possível salvar seu nome. Tente novamente.'));
+        } finally {
+            setSavingName(false);
+        }
+    };
+
+    const goNext = () => {
+        if (isLast) return finish();
+        if (stepId === NAME_STEP) return saveName();
+        return setStep((s) => s + 1);
+    };
 
     const finish = () => {
         // Derive preferred items from chosen archetypes (helps recommendations).
@@ -165,7 +208,7 @@ export default function OnboardingPage() {
                 styleGoals: data.styleGoals || s.styleGoals,
             }));
             setAiOpen(false);
-            setStep(STEPS.length - 1); // jump to review
+            setStep(steps.length - 1); // jump to review
         } catch (err) {
             setAiError(err?.message || t('onboarding.error'));
         } finally {
@@ -185,7 +228,7 @@ export default function OnboardingPage() {
                         <h1 className="text-2xl font-serif font-bold text-brand-navy">
                             {experience.isUniversal ? t('experienceV2.onboarding.title') : t('onboarding.title')}
                         </h1>
-                        <span className="text-xs text-grey-medium">{t('onboarding.stepOf', { current: step + 1, total: STEPS.length })}</span>
+                        <span className="text-xs text-grey-medium">{t('onboarding.stepOf', { current: step + 1, total: steps.length })}</span>
                     </div>
                     {experience.isUniversal && (
                         <p className="mb-4 text-sm leading-6 text-grey-medium">
@@ -200,6 +243,31 @@ export default function OnboardingPage() {
                 <div className="min-h-[320px]">
                     <h2 className="text-lg font-serif font-bold text-brand-navy">{t(`onboarding.steps.${stepId}.title`)}</h2>
                     <p className="text-sm text-grey-medium mb-4">{t(`onboarding.steps.${stepId}.subtitle`)}</p>
+
+                    {stepId === NAME_STEP && (
+                        <div>
+                            <label htmlFor="onboarding-name" className="block text-sm font-medium text-grey-dark">
+                                {t('onboarding.name.label', 'Seu nome')}
+                            </label>
+                            <input
+                                id="onboarding-name"
+                                type="text"
+                                autoComplete="name"
+                                maxLength={MAX_NAME_LENGTH}
+                                value={name}
+                                onChange={(e) => { setName(e.target.value); setNameError(''); }}
+                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveName(); } }}
+                                disabled={savingName}
+                                placeholder={t('onboarding.name.placeholder', 'Ex.: Ana Souza')}
+                                aria-invalid={Boolean(nameError)}
+                                aria-describedby={nameError ? 'onboarding-name-error' : undefined}
+                                className="theme-control mt-1 w-full min-h-11 px-3 py-2 border border-control-border rounded-lg bg-white-pure text-grey-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                            />
+                            {nameError && (
+                                <p id="onboarding-name-error" role="alert" className="mt-2 text-sm text-status-error-content">{nameError}</p>
+                            )}
+                        </div>
+                    )}
 
                     {stepId === 'archetypes' && (
                         <>
@@ -329,13 +397,13 @@ export default function OnboardingPage() {
                         {t('onboarding.back', 'Voltar')}
                     </button>
                     <div className="flex items-center gap-3">
-                        {!isLast && (
+                        {!isLast && stepId !== NAME_STEP && (
                             <button type="button" onClick={() => setStep((s) => s + 1)} className="min-h-11 rounded-md px-2 text-sm text-grey-medium hover:bg-grey-light hover:text-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy">
                                 {t('onboarding.skip', 'Pular')}
                             </button>
                         )}
-                        <button type="button" onClick={() => (isLast ? finish() : setStep((s) => s + 1))}
-                            className="min-h-11 px-6 py-2.5 rounded-lg bg-brand-navy text-white-pure font-medium hover:bg-opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
+                        <button type="button" onClick={goNext} disabled={savingName}
+                            className="min-h-11 px-6 py-2.5 rounded-lg bg-brand-navy text-white-pure font-medium hover:bg-opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
                             {isLast ? t('onboarding.saveButton') : t('onboarding.next', 'Continuar')}
                         </button>
                     </div>

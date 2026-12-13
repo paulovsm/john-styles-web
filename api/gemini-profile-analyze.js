@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     }
 
     try {
-        await requireAuth(req);
+        await requireAuth(req, { requireVerifiedEmail: true });
 
         const text = validateText(req.body?.text, 'text description');
 

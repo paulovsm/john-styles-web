@@ -14,6 +14,7 @@ import { useDailyContext } from '../hooks/useDailyContext';
 import { useTranslation } from 'react-i18next';
 import { useExperience } from '../experience/ExperienceContext';
 import JohnSignature from '../components/common/JohnSignature';
+import { getUserFirstName } from '../utils/userIdentity';
 
 export default function Dashboard() {
     const { currentUser } = useAuth();
@@ -48,8 +49,8 @@ export default function Dashboard() {
                 )}
                 <h1 className="text-2xl sm:text-3xl font-serif font-bold text-brand-navy">
                     {experience.isUniversal
-                        ? t('experienceV2.dashboard.greeting', { name: currentUser?.displayName?.split(' ')[0] || 'User' })
-                        : t('dashboard.welcome', { name: currentUser?.displayName?.split(' ')[0] || 'User' })}
+                        ? t('experienceV2.dashboard.greeting', { name: getUserFirstName(currentUser) })
+                        : t('dashboard.welcome', { name: getUserFirstName(currentUser) })}
                 </h1>
                 <p className="mt-2 text-grey-medium">
                     {experience.isUniversal ? t('experienceV2.dashboard.subtitle') : t('dashboard.subtitle')}

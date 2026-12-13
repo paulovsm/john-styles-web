@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     }
 
     try {
-        const { uid } = await requireAuth(req);
+        const { uid } = await requireAuth(req, { requireVerifiedEmail: true });
 
         const { image, garmentType } = req.body;
         const { data, mimeType } = parseImage(image, 'image');

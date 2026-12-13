@@ -1,0 +1,146 @@
+import React from 'react';
+import { act, render, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const fb = vi.hoisted(() => ({
+    auth: { currentUser: null, languageCode: null },
+    authListener: null,
+    createUserWithEmailAndPassword: vi.fn(),
+    signInWithEmailAndPassword: vi.fn(),
+    sendEmailVerification: vi.fn(),
+    sendPasswordResetEmail: vi.fn(),
+    updateProfile: vi.fn(),
+}));
+
+vi.mock('firebase/auth', () => ({
+    signInWithPopup: vi.fn(),
+    signInWithRedirect: vi.fn(),
+    getRedirectResult: vi.fn(() => Promise.resolve(null)),
+    signOut: vi.fn(),
+    onAuthStateChanged: (_auth, cb) => {
+        fb.authListener = cb;
+        cb(fb.auth.currentUser);
+        return () => {};
+    },
+    createUserWithEmailAndPassword: fb.createUserWithEmailAndPassword,
+    signInWithEmailAndPassword: fb.signInWithEmailAndPassword,
+    sendEmailVerification: fb.sendEmailVerification,
+    sendPasswordResetEmail: fb.sendPasswordResetEmail,
+    updateProfile: fb.updateProfile,
+}));
+vi.mock('../services/auth/firebaseConfig', () => ({
+    auth: fb.auth,
+    googleProvider: {},
+    facebookProvider: {},
+    appleProvider: {},
+}));
+vi.mock('i18next', () => ({ default: { language: 'en' } }));
+
+import { AuthProvider, useAuth } from './AuthContext';
+
+// Hands each render's context value to the test through an effect, so the
+// latest value is always readable as ref.current.
+function Capture({ onValue }) {
+    const value = useAuth();
+    React.useEffect(() => { onValue(value); });
+    return null;
+}
+
+function renderAuth() {
+    const ref = { current: null };
+    render(<AuthProvider><Capture onValue={(value) => { ref.current = value; }} /></AuthProvider>);
+    return ref;
+}
+
+function passwordUser(overrides = {}) {
+    return {
+        uid: 'u1',
+        email: 'ana@example.com',
+        emailVerified: false,
+        displayName: null,
+        providerData: [{ providerId: 'password' }],
+        reload: vi.fn().mockResolvedValue(),
+        getIdToken: vi.fn().mockResolvedValue('token'),
+        ...overrides,
+    };
+}
+
+describe('AuthContext email/password', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        fb.auth.currentUser = null;
+        fb.auth.languageCode = null;
+    });
+
+    it('creates the account and sends the confirmation email in the app language', async () => {
+        const user = passwordUser();
+        fb.createUserWithEmailAndPassword.mockResolvedValue({ user });
+        fb.sendEmailVerification.mockResolvedValue();
+        const ctx = renderAuth();
+
+        const result = await act(() => ctx.current.signUpWithEmail(' ana@example.com ', 'secret1'));
+
+        expect(fb.createUserWithEmailAndPassword).toHaveBeenCalledWith(fb.auth, 'ana@example.com', 'secret1');
+        expect(fb.sendEmailVerification).toHaveBeenCalledWith(user, { url: `${window.location.origin}/verify-email` });
+        expect(fb.auth.languageCode).toBe('en');
+        expect(result.verificationError).toBeNull();
+    });
+
+    it('keeps the new account when the confirmation email fails, and reports it', async () => {
+        const sendError = Object.assign(new Error('quota'), { code: 'auth/too-many-requests' });
+        fb.createUserWithEmailAndPassword.mockResolvedValue({ user: passwordUser() });
+        fb.sendEmailVerification.mockRejectedValue(sendError);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const ctx = renderAuth();
+
+        const result = await act(() => ctx.current.signUpWithEmail('ana@example.com', 'secret1'));
+
+        expect(result.verificationError).toBe(sendError);
+        expect(ctx.current.verificationSendError).toBe(sendError);
+    });
+
+    it('retries without a continue URL when this domain is not authorized', async () => {
+        fb.sendPasswordResetEmail
+            .mockRejectedValueOnce({ code: 'auth/unauthorized-continue-uri' })
+            .mockResolvedValueOnce();
+        const ctx = renderAuth();
+
+        await act(() => ctx.current.resetPassword('ana@example.com'));
+
+        expect(fb.sendPasswordResetEmail).toHaveBeenNthCalledWith(1, fb.auth, 'ana@example.com', { url: `${window.location.origin}/login` });
+        expect(fb.sendPasswordResetEmail).toHaveBeenNthCalledWith(2, fb.auth, 'ana@example.com', undefined);
+    });
+
+    it('flags an unconfirmed password account and clears it after the link is opened', async () => {
+        const user = passwordUser();
+        fb.auth.currentUser = user;
+        const ctx = renderAuth();
+        expect(ctx.current.needsEmailVerification).toBe(true);
+
+        user.reload.mockImplementation(async () => { user.emailVerified = true; });
+        let verified;
+        await act(async () => { verified = await ctx.current.refreshEmailVerification(); });
+
+        expect(verified).toBe(true);
+        // A fresh token carries email_verified=true to the server right away.
+        expect(user.getIdToken).toHaveBeenCalledWith(true);
+        await waitFor(() => expect(ctx.current.needsEmailVerification).toBe(false));
+    });
+
+    it('does not ask Google accounts to verify', () => {
+        fb.auth.currentUser = passwordUser({ providerData: [{ providerId: 'google.com' }] });
+        const ctx = renderAuth();
+        expect(ctx.current.needsEmailVerification).toBe(false);
+    });
+
+    it('saves the display name to the Firebase profile', async () => {
+        const user = passwordUser();
+        fb.auth.currentUser = user;
+        fb.updateProfile.mockResolvedValue();
+        const ctx = renderAuth();
+
+        await act(() => ctx.current.updateDisplayName('  Ana Souza '));
+
+        expect(fb.updateProfile).toHaveBeenCalledWith(user, { displayName: 'Ana Souza' });
+    });
+});
