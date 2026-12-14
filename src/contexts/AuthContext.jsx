@@ -105,6 +105,10 @@ export function AuthProvider({ children }) {
     // Set when sign-up succeeded but the confirmation email did not go out, so
     // the verification screen can say so instead of claiming it was sent.
     const [verificationSendError, setVerificationSendError] = useState(null);
+    // When the last confirmation email went out (ms), so the verification
+    // screen can hold "Resend" for a cooldown — including right after sign-up,
+    // whose email is sent here, often after that screen has already opened.
+    const [verificationSentAt, setVerificationSentAt] = useState(null);
 
     function loginWithGoogle() {
         return signIn(googleProvider);
@@ -121,7 +125,15 @@ export function AuthProvider({ children }) {
     async function sendVerificationEmail(user = auth.currentUser) {
         if (!user) throw Object.assign(new Error('Not authenticated'), { code: 'auth/no-current-user' });
         applyEmailLanguage();
-        await withContinueUrl((settings) => sendEmailVerification(user, settings), '/verify-email');
+        // Marked before the request so the resend button is already held while
+        // it is in flight; cleared again if it fails.
+        setVerificationSentAt(Date.now());
+        try {
+            await withContinueUrl((settings) => sendEmailVerification(user, settings), '/verify-email');
+        } catch (error) {
+            setVerificationSentAt(null);
+            throw error;
+        }
         setVerificationSendError(null);
     }
 
@@ -211,6 +223,7 @@ export function AuthProvider({ children }) {
         updateDisplayName,
         needsEmailVerification: needsEmailVerification(currentUser),
         verificationSendError,
+        verificationSentAt,
         logout,
         loading
     };

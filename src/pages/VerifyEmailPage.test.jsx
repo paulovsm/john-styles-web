@@ -2,7 +2,7 @@ import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import VerifyEmailPage from './VerifyEmailPage';
+import VerifyEmailPage, { RESEND_COOLDOWN_SECONDS } from './VerifyEmailPage';
 
 const navigate = vi.fn();
 const auth = vi.hoisted(() => ({}));
@@ -33,7 +33,8 @@ describe('VerifyEmailPage', () => {
             currentUser: { email: 'ana@example.com' },
             needsEmailVerification: true,
             verificationSendError: null,
-            sendVerificationEmail: vi.fn().mockResolvedValue(),
+            verificationSentAt: null,
+            sendVerificationEmail: vi.fn().mockImplementation(async () => { auth.verificationSentAt = Date.now(); }),
             refreshEmailVerification: vi.fn().mockResolvedValue(false),
             logout: vi.fn().mockResolvedValue(),
         });
@@ -48,6 +49,38 @@ describe('VerifyEmailPage', () => {
         auth.verificationSendError = new Error('quota');
         render(<VerifyEmailPage />);
         expect(screen.getByRole('alert')).toHaveTextContent('Não conseguimos enviar o e-mail de confirmação.');
+    });
+
+    it('shows the send failure even when it arrives after the page opened', () => {
+        // Sign-up navigates here before the confirmation email request settles.
+        const { rerender } = render(<VerifyEmailPage />);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+        auth.verificationSendError = new Error('quota');
+        rerender(<VerifyEmailPage />);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Não conseguimos enviar o e-mail de confirmação.');
+    });
+
+    it('holds "Resend" right after sign-up, while the first email is fresh', () => {
+        auth.verificationSentAt = Date.now();
+        render(<VerifyEmailPage />);
+        expect(screen.getByRole('button', { name: /Reenviar em \d+s/ })).toBeDisabled();
+    });
+
+    it('releases "Resend" once the cooldown is over', () => {
+        vi.useFakeTimers();
+        try {
+            auth.verificationSentAt = Date.now();
+            render(<VerifyEmailPage />);
+            expect(screen.getByRole('button', { name: /Reenviar em 60s/ })).toBeDisabled();
+
+            act(() => { vi.advanceTimersByTime(RESEND_COOLDOWN_SECONDS * 1000); });
+
+            expect(screen.getByRole('button', { name: 'Reenviar e-mail' })).toBeEnabled();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('resends the email, then holds the button for a cooldown', async () => {
@@ -85,6 +118,22 @@ describe('VerifyEmailPage', () => {
         render(<VerifyEmailPage />);
         await act(async () => { window.dispatchEvent(new Event('focus')); });
         expect(auth.refreshEmailVerification).toHaveBeenCalled();
+    });
+
+    it('runs one background check when focus and visibilitychange fire together', async () => {
+        let settle;
+        auth.refreshEmailVerification.mockImplementation(() => new Promise((resolve) => { settle = resolve; }));
+        render(<VerifyEmailPage />);
+
+        await act(async () => {
+            window.dispatchEvent(new Event('focus'));
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        expect(auth.refreshEmailVerification).toHaveBeenCalledTimes(1);
+
+        await act(async () => { settle(false); });
+        await act(async () => { window.dispatchEvent(new Event('focus')); });
+        expect(auth.refreshEmailVerification).toHaveBeenCalledTimes(2);
     });
 
     it('redirects away when there is nothing to verify', () => {

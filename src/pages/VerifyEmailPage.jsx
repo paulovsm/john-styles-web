@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MarkEmailUnread } from '@mui/icons-material';
@@ -21,6 +21,7 @@ export default function VerifyEmailPage() {
         currentUser,
         needsEmailVerification,
         verificationSendError,
+        verificationSentAt,
         sendVerificationEmail,
         refreshEmailVerification,
         logout,
@@ -29,13 +30,27 @@ export default function VerifyEmailPage() {
     const { t } = useTranslation();
     const experience = useExperience();
 
-    const [cooldown, setCooldown] = useState(0);
+    const [now, setNow] = useState(() => Date.now());
     const [sending, setSending] = useState(false);
     const [checking, setChecking] = useState(false);
     const [notice, setNotice] = useState('');
-    const [error, setError] = useState(() => (
-        verificationSendError ? t('auth.verify.sendFailed', 'Não conseguimos enviar o e-mail de confirmação. Toque em "Reenviar e-mail".') : ''
-    ));
+    const [error, setError] = useState('');
+    // Only one background re-check at a time: focus and visibilitychange fire
+    // together when the user comes back to the tab.
+    const silentCheckInFlight = useRef(false);
+
+    // The sign-up email is sent after this page has usually already opened, so
+    // its failure is read from the context on every render, not just at mount.
+    // A successful resend clears verificationSendError in the context.
+    const shownError = error || (verificationSendError
+        ? t('auth.verify.sendFailed', 'Não conseguimos enviar o e-mail de confirmação. Toque em "Reenviar e-mail".')
+        : '');
+
+    // Counted from when the last email went out — the sign-up one included —
+    // so the button is held right after sign-up, not only after a resend.
+    const cooldown = verificationSentAt
+        ? Math.min(RESEND_COOLDOWN_SECONDS, Math.max(0, Math.ceil((verificationSentAt + RESEND_COOLDOWN_SECONDS * 1000 - now) / 1000)))
+        : 0;
 
     useDocumentMeta({
         title: t('auth.verify.metaTitle', 'Confirme seu e-mail'),
@@ -44,13 +59,22 @@ export default function VerifyEmailPage() {
     });
 
     useEffect(() => {
-        if (cooldown <= 0) return undefined;
-        const id = setTimeout(() => setCooldown((s) => s - 1), 1000);
-        return () => clearTimeout(id);
-    }, [cooldown]);
+        if (!verificationSentAt) return undefined;
+        const endsAt = verificationSentAt + RESEND_COOLDOWN_SECONDS * 1000;
+        const tick = () => {
+            const current = Date.now();
+            setNow(current);
+            if (current >= endsAt) clearInterval(id);
+        };
+        const id = setInterval(tick, 1000);
+        return () => clearInterval(id);
+    }, [verificationSentAt]);
 
     const check = useCallback(async ({ silent = false } = {}) => {
-        if (!silent) {
+        if (silent) {
+            if (silentCheckInFlight.current) return;
+            silentCheckInFlight.current = true;
+        } else {
             setChecking(true);
             setNotice('');
             setError('');
@@ -65,7 +89,8 @@ export default function VerifyEmailPage() {
         } catch (err) {
             if (!silent) setError(authErrorMessage(err, t, 'verify'));
         } finally {
-            if (!silent) setChecking(false);
+            if (silent) silentCheckInFlight.current = false;
+            else setChecking(false);
         }
     }, [refreshEmailVerification, navigate, t]);
 
@@ -92,7 +117,6 @@ export default function VerifyEmailPage() {
         try {
             await sendVerificationEmail();
             setNotice(t('auth.verify.resent', 'E-mail reenviado. Confira sua caixa de entrada e o spam.'));
-            setCooldown(RESEND_COOLDOWN_SECONDS);
         } catch (err) {
             setError(authErrorMessage(err, t, 'verify'));
         } finally {
@@ -124,9 +148,9 @@ export default function VerifyEmailPage() {
                     </p>
                 </div>
 
-                {error && (
+                {shownError && (
                     <div className="bg-status-error/10 border border-status-error text-status-error-content px-4 py-3 rounded" role="alert">
-                        {error}
+                        {shownError}
                     </div>
                 )}
                 {notice && (

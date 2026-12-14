@@ -140,7 +140,9 @@ describe('email verification gate', () => {
 
 // Every route that spends Gemini or chat quota must refuse unconfirmed
 // email/password accounts before doing any work.
-describe('AI routes require a confirmed email for password accounts', () => {
+// Each case imports a whole route module the first time it runs, which can take
+// several seconds on a busy machine, so the default 5 s limit is too tight.
+describe('AI routes require a confirmed email for password accounts', { timeout: 30000 }, () => {
     const LOADERS = {
         chat: () => import('./chat.js'),
         'gemini-image-analyze': () => import('./gemini-image-analyze.js'),

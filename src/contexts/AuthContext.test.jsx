@@ -84,6 +84,8 @@ describe('AuthContext email/password', () => {
         expect(fb.sendEmailVerification).toHaveBeenCalledWith(user, { url: `${window.location.origin}/verify-email` });
         expect(fb.auth.languageCode).toBe('en');
         expect(result.verificationError).toBeNull();
+        // Starts the resend cooldown on the verification screen.
+        expect(ctx.current.verificationSentAt).toEqual(expect.any(Number));
     });
 
     it('keeps the new account when the confirmation email fails, and reports it', async () => {
@@ -97,6 +99,8 @@ describe('AuthContext email/password', () => {
 
         expect(result.verificationError).toBe(sendError);
         expect(ctx.current.verificationSendError).toBe(sendError);
+        // Nothing went out, so "Resend" must not be held.
+        expect(ctx.current.verificationSentAt).toBeNull();
     });
 
     it('retries without a continue URL when this domain is not authorized', async () => {
