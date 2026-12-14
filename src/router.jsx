@@ -11,6 +11,7 @@ import { getCurrentExperience } from './experience/experience';
 // downloads the try-on engine, the chat/markdown stack and the blog CMS before
 // the landing page can render.
 const LoginPage = lazy(() => import('./pages/LoginPage'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
 const WardrobePage = lazy(() => import('./pages/WardrobePage'));
@@ -48,6 +49,10 @@ const router = createBrowserRouter([
     {
         path: '/login',
         element: withSuspense(<LoginPage />),
+    },
+    {
+        path: '/verify-email',
+        element: withSuspense(<VerifyEmailPage />),
     },
     {
         path: '/privacy',

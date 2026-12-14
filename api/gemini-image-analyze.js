@@ -40,7 +40,7 @@ export default async function handler(req, res) {
     }
 
     try {
-        const { uid } = await requireAuth(req);
+        const { uid } = await requireAuth(req, { requireVerifiedEmail: true });
 
         const { image, language = 'en' } = req.body;
         const { data: base64Image, mimeType } = parseImage(image, 'image');

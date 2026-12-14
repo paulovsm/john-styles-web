@@ -178,7 +178,54 @@
       "popupBlocked": "Your browser blocked the sign-in window. Allow pop-ups or try again.",
       "network": "Connection failed. Check your internet and try again.",
       "accountExists": "An account with this email already exists using a different sign-in method.",
-      "generic": "Could not sign in. Please try again."
+      "generic": "Could not sign in. Please try again.",
+      "invalidEmail": "Enter a valid email address.",
+      "missingPassword": "Enter your password.",
+      "weakPassword": "Your password must be at least 6 characters long.",
+      "emailInUse": "This email is already registered. If you signed in with Google or Apple before, use that same button above; otherwise sign in with your password or use \"Forgot my password\".",
+      "invalidCredential": "Incorrect email or password. If you created your account with Google or Apple, use the matching button above.",
+      "userDisabled": "This account has been disabled. Please contact support.",
+      "tooManyRequests": "Too many attempts in a row. Wait a few minutes and try again.",
+      "operationNotAllowed": "Email and password sign-in is not available yet. Please use Google or Apple for now.",
+      "requiresRecentLogin": "For your security, sign in again and retry.",
+      "signUpGeneric": "We could not create your account. Please try again.",
+      "resetGeneric": "We could not send the reset email. Please try again.",
+      "verifyGeneric": "We could not send the confirmation email. Please try again."
+    },
+    "email": {
+      "or": "or",
+      "modeLabel": "Sign in or create an account",
+      "signInTab": "Sign in",
+      "signUpTab": "Create account",
+      "emailLabel": "Email",
+      "passwordLabel": "Password",
+      "passwordHint": "At least 6 characters.",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "forgotPassword": "Forgot my password",
+      "submitSignIn": "Sign in with email",
+      "submitSignUp": "Create account",
+      "creatingAccount": "Creating account...",
+      "sending": "Sending...",
+      "resetTitle": "Reset password",
+      "resetDescription": "Enter your account email and we will send you a link to create a new password.",
+      "resetSubmit": "Send link",
+      "resetSent": "If an account exists for {{email}}, we sent a link to reset the password. Check your spam folder too.",
+      "backToSignIn": "Back to sign in"
+    },
+    "verify": {
+      "metaTitle": "Confirm your email",
+      "title": "Confirm your email",
+      "description": "We sent a confirmation link to {{email}}. Open the email and tap the link to activate your account.",
+      "spamHint": "Can't find it? Check your spam and promotions folders.",
+      "sendFailed": "We could not send the confirmation email. Tap \"Resend email\".",
+      "checkButton": "I have confirmed",
+      "checking": "Checking...",
+      "notYet": "We haven't detected the confirmation yet. Open the link in the email and try again.",
+      "resend": "Resend email",
+      "resendIn": "Resend in {{seconds}}s",
+      "resent": "Email resent. Check your inbox and spam folder.",
+      "useOtherAccount": "Use another account"
     }
   },
   "landing": {
@@ -598,6 +645,10 @@
       "stylePreference": {
         "title": "Which pieces should John consider for you?",
         "subtitle": "This sets which garment types appear in your wardrobe and how John builds your looks."
+      },
+      "name": {
+        "title": "What should we call you?",
+        "subtitle": "John will use your name in conversations and on your profile."
       }
     },
     "archetypes": {
@@ -670,6 +721,12 @@
       "menswear": "Menswear",
       "womenswear": "Womenswear",
       "both": "Both"
+    },
+    "name": {
+      "label": "Your name",
+      "placeholder": "e.g. Anna Smith",
+      "required": "Enter your name to continue.",
+      "saveError": "We could not save your name. Please try again."
     }
   },
   "notFound": {

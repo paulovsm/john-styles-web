@@ -104,7 +104,7 @@ export default async function handler(req, res) {
 
     let stage = 'authentication';
     try {
-        const { uid } = await requireAuth(req);
+        const { uid } = await requireAuth(req, { requireVerifiedEmail: true });
         const { image, language = 'pt', request = '', userProfile = {}, wardrobeItems = [] } = req.body || {};
         stage = 'validation';
         const { data, mimeType } = parseImage(image, 'look image');

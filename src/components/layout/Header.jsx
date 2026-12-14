@@ -8,6 +8,7 @@ import IconButton from '../common/IconButton';
 import { useSyncStatus } from '../../hooks/useSyncStatus';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useExperience } from '../../experience/ExperienceContext';
+import { getUserDisplayName, getUserInitials } from '../../utils/userIdentity';
 
 export default function Header() {
     const { currentUser, logout } = useAuth();
@@ -146,15 +147,15 @@ export default function Header() {
                                             referrerPolicy="no-referrer"
                                         />
                                     ) : (
-                                        <div className="h-8 w-8 rounded-full bg-brand-navy flex items-center justify-center text-white-pure">
-                                            <Person />
+                                        <div className="h-8 w-8 rounded-full bg-brand-navy flex items-center justify-center text-white-pure text-xs font-semibold" aria-hidden="true">
+                                            {getUserInitials(currentUser)}
                                         </div>
                                     )}
                                 </button>
                                 {accountOpen && (
                                     <div role="menu" onKeyDown={handleAccountMenuKeyDown} className="absolute right-0 mt-2 w-56 rounded-card border border-control-border bg-white-pure shadow-card py-1 z-50">
                                         <div className="px-4 py-3 border-b border-grey-light">
-                                            <p className="text-sm font-semibold text-brand-navy truncate">{currentUser.displayName || 'User'}</p>
+                                            <p className="text-sm font-semibold text-brand-navy truncate">{getUserDisplayName(currentUser)}</p>
                                             <p className="text-xs text-grey-medium truncate">{currentUser.email}</p>
                                         </div>
                                         <Link
@@ -231,13 +232,13 @@ export default function Header() {
                                     {currentUser.photoURL ? (
                                         <img className="h-10 w-10 rounded-full object-cover" src={currentUser.photoURL} alt={t('common.userAvatar', 'Foto do usuário')} referrerPolicy="no-referrer" />
                                     ) : (
-                                        <div className="h-10 w-10 rounded-full bg-brand-navy flex items-center justify-center text-white-pure">
-                                            <Person />
+                                        <div className="h-10 w-10 rounded-full bg-brand-navy flex items-center justify-center text-white-pure text-sm font-semibold" aria-hidden="true">
+                                            {getUserInitials(currentUser)}
                                         </div>
                                     )}
                                 </div>
                                 <div className="ml-3">
-                                    <div className="text-base font-medium text-brand-navy">{currentUser.displayName || 'User'}</div>
+                                    <div className="text-base font-medium text-brand-navy">{getUserDisplayName(currentUser)}</div>
                                     <div className="text-sm font-medium text-grey-medium">{currentUser.email}</div>
                                 </div>
                                 <IconButton

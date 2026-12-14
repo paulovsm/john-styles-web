@@ -178,7 +178,54 @@
       "popupBlocked": "Tu navegador bloqueó la ventana de inicio de sesión. Permite ventanas emergentes o inténtalo de nuevo.",
       "network": "Error de conexión. Verifica tu internet e inténtalo de nuevo.",
       "accountExists": "Ya existe una cuenta con este correo usando otro método de inicio de sesión.",
-      "generic": "No se pudo iniciar sesión. Inténtalo de nuevo."
+      "generic": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+      "invalidEmail": "Introduce un correo electrónico válido.",
+      "missingPassword": "Introduce tu contraseña.",
+      "weakPassword": "La contraseña debe tener al menos 6 caracteres.",
+      "emailInUse": "Este correo ya está registrado. Si antes entraste con Google o Apple, usa ese mismo botón; si no, entra con tu contraseña o usa \"Olvidé mi contraseña\".",
+      "invalidCredential": "Correo o contraseña incorrectos. Si creaste tu cuenta con Google o Apple, usa el botón correspondiente.",
+      "userDisabled": "Esta cuenta fue desactivada. Contacta con soporte.",
+      "tooManyRequests": "Demasiados intentos seguidos. Espera unos minutos e inténtalo de nuevo.",
+      "operationNotAllowed": "El acceso con correo y contraseña aún no está disponible. Usa Google o Apple por ahora.",
+      "requiresRecentLogin": "Por seguridad, vuelve a entrar e inténtalo de nuevo.",
+      "signUpGeneric": "No se pudo crear tu cuenta. Inténtalo de nuevo.",
+      "resetGeneric": "No se pudo enviar el correo de restablecimiento. Inténtalo de nuevo.",
+      "verifyGeneric": "No se pudo enviar el correo de confirmación. Inténtalo de nuevo."
+    },
+    "email": {
+      "or": "o",
+      "modeLabel": "Entrar o crear cuenta",
+      "signInTab": "Entrar",
+      "signUpTab": "Crear cuenta",
+      "emailLabel": "Correo electrónico",
+      "passwordLabel": "Contraseña",
+      "passwordHint": "Mínimo 6 caracteres.",
+      "showPassword": "Mostrar contraseña",
+      "hidePassword": "Ocultar contraseña",
+      "forgotPassword": "Olvidé mi contraseña",
+      "submitSignIn": "Entrar con correo",
+      "submitSignUp": "Crear cuenta",
+      "creatingAccount": "Creando cuenta...",
+      "sending": "Enviando...",
+      "resetTitle": "Restablecer contraseña",
+      "resetDescription": "Indica el correo de tu cuenta y te enviaremos un enlace para crear una nueva contraseña.",
+      "resetSubmit": "Enviar enlace",
+      "resetSent": "Si existe una cuenta con {{email}}, enviamos un enlace para restablecer la contraseña. Revisa también el spam.",
+      "backToSignIn": "Volver al inicio de sesión"
+    },
+    "verify": {
+      "metaTitle": "Confirma tu correo",
+      "title": "Confirma tu correo",
+      "description": "Enviamos un enlace de confirmación a {{email}}. Abre el correo y toca el enlace para activar tu cuenta.",
+      "spamHint": "¿No lo encuentras? Revisa las carpetas de spam y promociones.",
+      "sendFailed": "No pudimos enviar el correo de confirmación. Toca \"Reenviar correo\".",
+      "checkButton": "Ya lo confirmé",
+      "checking": "Verificando...",
+      "notYet": "Aún no detectamos la confirmación. Abre el enlace del correo e inténtalo de nuevo.",
+      "resend": "Reenviar correo",
+      "resendIn": "Reenviar en {{seconds}}s",
+      "resent": "Correo reenviado. Revisa tu bandeja de entrada y el spam.",
+      "useOtherAccount": "Usar otra cuenta"
     }
   },
   "landing": {
@@ -598,6 +645,10 @@
       "stylePreference": {
         "title": "¿Qué prendas debe considerar John para ti?",
         "subtitle": "Esto define qué tipos de ropa aparecen en tu guardarropa y cómo John crea tus looks."
+      },
+      "name": {
+        "title": "¿Cómo te llamamos?",
+        "subtitle": "John usará tu nombre en las conversaciones y en tu perfil."
       }
     },
     "archetypes": {
@@ -670,6 +721,12 @@
       "menswear": "Moda masculina",
       "womenswear": "Moda femenina",
       "both": "Ambas"
+    },
+    "name": {
+      "label": "Tu nombre",
+      "placeholder": "Ej.: Ana Sousa",
+      "required": "Escribe tu nombre para continuar.",
+      "saveError": "No se pudo guardar tu nombre. Inténtalo de nuevo."
     }
   },
   "notFound": {
