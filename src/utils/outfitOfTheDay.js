@@ -6,12 +6,14 @@
 
 import { garmentsConflict, getOccupiedCategories, resolveGarmentType } from './garmentTaxonomy';
 import {
+    colorCoordinationScore,
     filterWithFallback,
     occasionAllows,
     occasionScore,
     occasionWorkContext,
     profileAllows,
     profileScore,
+    styleScore,
     temperatureAllows,
     temperatureBand,
     temperatureScore,
@@ -67,6 +69,53 @@ export function workCandidates(candidates) {
     return filterWithFallback(candidates, isWorkAppropriate);
 }
 
+// Candidates scoring within this margin of the best one share the day's
+// rotation; anything further below never wins while a better one exists.
+export const NEAR_TOP_MARGIN = 1;
+
+/**
+ * Deterministic weighted pick among the near-top candidates. Weight is
+ * 1 + 2 x (points above the margin floor), so a best-scored item (weight 3)
+ * comes up about three times as often as one a point behind (weight 1), and
+ * equal scores rotate evenly. The day seed's hash picks the slot in that
+ * weighted list: stable within a day, different across days.
+ */
+export function pickNearTop(candidates, scores, hash) {
+    if (candidates.length === 0) return null;
+    const best = Math.max(...scores);
+    const floor = best - NEAR_TOP_MARGIN;
+    const weighted = candidates
+        .map((item, i) => ({ item, weight: scores[i] >= floor ? 1 + 2 * (scores[i] - floor) : 0 }))
+        .filter(({ weight }) => weight > 0);
+    const total = weighted.reduce((sum, { weight }) => sum + weight, 0);
+    let ticket = hash % total;
+    for (const { item, weight } of weighted) {
+        if (ticket < weight) return item;
+        ticket -= weight;
+    }
+    return weighted[weighted.length - 1].item;
+}
+
+/**
+ * Score of a candidate for its slot. Weights (see outfitRules.js):
+ *   style match with preferStyles  exact +4, whole-word prefix +1
+ *   occasion fit                   type suits it +2, item tagged with it +2
+ *   temperature fit                cold: warm outerwear +2, boots +1, sandals -1;
+ *                                  hot: light top +1, boots -1, suit/tuxedo -2
+ *   profile likes                  favorite color +2, archetype +1
+ *   color coordination             -2 per already-picked piece of a clashing
+ *                                  saturated family (neutrals/same family: 0)
+ * A +2 or more lead decides the slot; a +1 lead only makes an item come up
+ * more often (NEAR_TOP_MARGIN).
+ */
+export function scoreCandidate(item, { preferStyles, occasion, band, profile, picked = [] } = {}) {
+    return styleScore(item, preferStyles)
+        + occasionScore(item, occasion)
+        + temperatureScore(item, band)
+        + profileScore(item, profile)
+        + colorCoordinationScore(item, picked);
+}
+
 /**
  * @param {Array} items - wardrobe items
  * @param {string} seed - a per-day seed (default: today)
@@ -87,8 +136,8 @@ export function workCandidates(candidates) {
  *   - profile: the onboarding profile. Its dislikes are a hard filter (with
  *     the same per-slot fallback); favorite colors and archetypes raise an
  *     item's score among the eligible ones (see profileScore)
- *   - preferStyles: bias each category toward items whose styles match (e.g. a
- *     formal day prefers "Formal"/"Smart casual"); falls back to all when none match
+ *   - preferStyles: styles the calendar formality favors (e.g. a formal day
+ *     prefers "Formal"/"Smart casual"); scored, never a filter (see scoreCandidate)
  * @returns {Array} one item per available core category (+ outerwear when cold)
  */
 export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
@@ -97,27 +146,19 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
     const band = temperatureBand(opts.tempC, opts.cold);
     const allowedByTemperature = temperatureAllows(band);
     const allowedByProfile = profileAllows(opts.profile);
-    const prefer = (opts.preferStyles || []).map((s) => s.toLowerCase());
-    const matchesPreferred = (item) => {
-        if (prefer.length === 0) return false;
-        const styles = (item.styles || []).map((s) => String(s).toLowerCase());
-        return styles.some((s) => prefer.some((p) => s.includes(p) || p.includes(s)));
-    };
-
-    const pickFrom = (candidates, slot) => {
-        if (candidates.length === 0) return null;
-        const preferred = candidates.filter(matchesPreferred);
-        const pool = preferred.length > 0 ? preferred : candidates;
-        // Occasion fit, temperature fit and profile likes rank the pool; the day seed rotates among the best.
-        const scores = pool.map((item) => occasionScore(item, opts.occasion)
-            + temperatureScore(item, band)
-            + profileScore(item, opts.profile));
-        const best = Math.max(...scores);
-        const top = pool.filter((_, i) => scores[i] === best);
-        return top[hashString(`${seed}:${slot}`) % top.length];
-    };
 
     const outfit = [];
+    const pickFrom = (candidates, slot) => {
+        const scores = candidates.map((item) => scoreCandidate(item, {
+            preferStyles: opts.preferStyles,
+            occasion: opts.occasion,
+            band,
+            profile: opts.profile,
+            picked: outfit,
+        }));
+        return pickNearTop(candidates, scores, hashString(`${seed}:${slot}`));
+    };
+
     const addForSlot = (slot, acceptedCategories = [slot]) => {
         if (outfit.some((item) => getOccupiedCategories(item).includes(slot))) return;
 

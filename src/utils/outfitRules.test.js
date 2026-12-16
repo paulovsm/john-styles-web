@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
+    colorCoordinationScore,
     colorFamily,
+    COLOR_WEIGHTS,
+    primaryColorFamily,
+    styleScore,
+    STYLE_WEIGHTS,
     filterWithFallback,
     isBrightColor,
     occasionAllows,
@@ -151,5 +156,38 @@ describe('temperature rules', () => {
         expect(temperatureScore({ type: 'boots' }, 'hot')).toBe(-TEMPERATURE_WEIGHTS.boots);
         expect(temperatureScore({ type: 'suit' }, 'hot')).toBe(TEMPERATURE_WEIGHTS.heavySet);
         expect(temperatureScore({ type: 'coat' }, 'mild')).toBe(0);
+    });
+});
+
+describe('styleScore', () => {
+    it('scores exact matches above whole-word prefixes, ignoring case/accents', () => {
+        expect(styleScore({ styles: ['Clássico'] }, ['classico'])).toBe(STYLE_WEIGHTS.exact);
+        expect(styleScore({ styles: ['Casual executivo'] }, ['casual'])).toBe(STYLE_WEIGHTS.partial);
+        expect(styleScore({ styles: ['Smart casual'] }, ['casual'])).toBe(0);
+        expect(styleScore({ styles: ['Casual'] }, ['smart casual'])).toBe(0);
+        expect(styleScore({ styles: ['Formal'] }, [])).toBe(0);
+        expect(styleScore({}, ['formal'])).toBe(0);
+    });
+});
+
+describe('color coordination', () => {
+    it('uses the primary color family, with jeans as neutral', () => {
+        expect(primaryColorFamily({ colors: ['Verde', 'Branco'] })).toBe('green');
+        expect(primaryColorFamily({ type: 'jeans', colors: ['Azul'] })).toBe('neutral');
+        expect(primaryColorFamily({})).toBeNull();
+    });
+
+    it('neutrals and unknown colors go with everything; same family is fine', () => {
+        const red = { colors: ['Vermelho'] };
+        expect(colorCoordinationScore({ colors: ['Preto'] }, [red])).toBe(0);
+        expect(colorCoordinationScore({ colors: ['xadrez'] }, [red])).toBe(0);
+        expect(colorCoordinationScore({ colors: ['Vinho'] }, [red])).toBe(0);
+        expect(colorCoordinationScore({ colors: ['Verde'] }, [])).toBe(0);
+    });
+
+    it('penalizes each clashing saturated piece', () => {
+        const picked = [{ colors: ['Vermelho'] }, { colors: ['Laranja'] }];
+        expect(colorCoordinationScore({ colors: ['Verde'] }, picked)).toBe(2 * COLOR_WEIGHTS.clash);
+        expect(colorCoordinationScore({ colors: ['Rosa'] }, [{ colors: ['Preto'] }])).toBe(0);
     });
 });

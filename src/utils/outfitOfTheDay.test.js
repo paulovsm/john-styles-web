@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickOutfitOfTheDay, isWeekdaySeed, todayKey, workCandidates } from './outfitOfTheDay';
+import { pickOutfitOfTheDay, pickNearTop, isWeekdaySeed, todayKey, workCandidates } from './outfitOfTheDay';
 
 const items = [
     { id: 't1', category: 'tops' },
@@ -324,13 +324,17 @@ describe('pickOutfitOfTheDay', () => {
             { id: 'vest', type: 'vest', category: 'outerwear' },
         ];
 
+        // A +1 temperature nudge makes a piece come up more often (near-top
+        // rotation), so these assert frequencies across the month.
+        const count = (outfits, id) => outfits.filter((outfit) => ids(outfit).includes(id)).length;
+
         it('hot never adds outerwear and favors light pieces', () => {
-            for (const seed of days) {
-                const outfit = pickOutfitOfTheDay(wardrobe, seed, { tempC: 31 });
+            const outfits = days.map((seed) => pickOutfitOfTheDay(wardrobe, seed, { tempC: 31 }));
+            for (const outfit of outfits) {
                 expect(outfit.map((item) => item.category)).not.toContain('outerwear');
-                expect(ids(outfit)).toContain('tee');
-                expect(ids(outfit)).not.toContain('boots');
             }
+            expect(count(outfits, 'tee')).toBeGreaterThan(count(outfits, 'shirt'));
+            expect(count(outfits, 'boots')).toBeLessThan(count(outfits, 'sneakers'));
         });
 
         it('hot deprioritizes a suit, which would also fill the outerwear slot', () => {
@@ -345,12 +349,12 @@ describe('pickOutfitOfTheDay', () => {
         });
 
         it('cold excludes shorts (even on a weekend) and prefers warm outerwear over blazer/vest', () => {
-            for (const seed of days) {
-                const outfit = ids(pickOutfitOfTheDay(wardrobe, seed, { tempC: 12, workContext: false }));
-                expect(outfit[0]).toBe('jeans');
-                expect(['coat', 'sweater']).toContain(outfit[3]);
-                expect(outfit[2]).toBe('boots');
+            const outfits = days.map((seed) => pickOutfitOfTheDay(wardrobe, seed, { tempC: 12, workContext: false }));
+            for (const outfit of outfits) {
+                expect(ids(outfit)[0]).toBe('jeans');
+                expect(['coat', 'sweater']).toContain(ids(outfit)[3]);
             }
+            expect(count(outfits, 'boots')).toBeGreaterThan(count(outfits, 'sneakers'));
         });
 
         it('cold falls back to shorts when they are the only bottom', () => {
@@ -375,6 +379,100 @@ describe('pickOutfitOfTheDay', () => {
             for (const seed of days) {
                 expect(pickOutfitOfTheDay(wardrobe, seed, { tempC: undefined, cold: false }))
                     .toEqual(pickOutfitOfTheDay(wardrobe, seed));
+            }
+        });
+    });
+
+    describe('scoring', () => {
+        const days = [];
+        for (let day = 1; day <= 28; day++) days.push(todayKey(new Date(2026, 1, day)));
+        const ids = (outfit) => outfit.map((item) => item.id);
+
+        it('picks the highest score and rotates near-top candidates by weight', () => {
+            const items = ['a', 'b', 'c', 'd'];
+            const scores = [5, 4, 2, 5];
+            // Total weight is 3 + 1 + 3 = 7, so 70 consecutive hashes cover it 10 times.
+            const picks = Array.from({ length: 70 }, (_, hash) => pickNearTop(items, scores, hash));
+            expect(picks).not.toContain('c'); // 3 below the best
+            const share = (id) => picks.filter((p) => p === id).length;
+            expect(share('a')).toBe(share('d')); // equal scores rotate evenly
+            expect(share('a')).toBeGreaterThan(share('b')); // a point behind: less often
+            expect(share('b')).toBeGreaterThan(0);
+            expect(pickNearTop([], [], 1)).toBeNull();
+        });
+
+        it('is stable within a day and rotates across days', () => {
+            const items = [
+                { id: 't1', type: 'tshirt', category: 'tops', colors: ['Branco'] },
+                { id: 't2', type: 'polo', category: 'tops', colors: ['Preto'] },
+                { id: 't3', type: 'shirt', category: 'tops', colors: ['Cinza'] },
+                { id: 'b1', type: 'jeans', category: 'bottoms' },
+                { id: 'b2', type: 'chinos', category: 'bottoms', colors: ['Bege'] },
+                { id: 's1', type: 'sneakers', category: 'shoes' },
+                { id: 's2', type: 'loafers', category: 'shoes' },
+            ];
+            // No signal separates these pieces, so they rotate evenly.
+            const opts = { tempC: 22, profile: { favoriteColors: ['Azul'] } };
+            for (const seed of days) {
+                expect(pickOutfitOfTheDay(items, seed, opts)).toEqual(pickOutfitOfTheDay(items, seed, opts));
+            }
+            const looks = new Set(days.map((seed) => ids(pickOutfitOfTheDay(items, seed, opts)).join()));
+            expect(looks.size).toBeGreaterThan(2);
+        });
+
+        it('prefers tops that coordinate with the picked bottom', () => {
+            const items = [
+                { id: 'red-pants', type: 'trousers', category: 'bottoms', colors: ['Vermelho'] },
+                { id: 'green-tee', type: 'tshirt', category: 'tops', colors: ['Verde'] },
+                { id: 'orange-tee', type: 'tshirt', category: 'tops', colors: ['Laranja'] },
+                { id: 'white-tee', type: 'tshirt', category: 'tops', colors: ['Branco'] },
+                { id: 'wine-tee', type: 'tshirt', category: 'tops', colors: ['Vinho'] },
+            ];
+            const tops = new Set(days.map((seed) => ids(pickOutfitOfTheDay(items, seed))[1]));
+            expect([...tops].sort()).toEqual(['white-tee', 'wine-tee']);
+        });
+
+        it('treats jeans as neutral for coordination', () => {
+            const items = [
+                { id: 'jeans', type: 'jeans', category: 'bottoms', colors: ['Azul'] },
+                { id: 'red-tee', type: 'tshirt', category: 'tops', colors: ['Vermelho'] },
+            ];
+            expect(ids(pickOutfitOfTheDay(items, days[0]))).toEqual(['jeans', 'red-tee']);
+        });
+
+        it('no longer lets "casual" match "smart casual"', () => {
+            const items = [
+                { id: 'smart', type: 'shirt', category: 'tops', styles: ['Smart casual'] },
+                { id: 'casual', type: 'tshirt', category: 'tops', styles: ['Casual'] },
+            ];
+            for (const seed of days) {
+                expect(ids(pickOutfitOfTheDay(items, seed, { preferStyles: ['casual', 'esportivo'] }))).toEqual(['casual']);
+                expect(ids(pickOutfitOfTheDay(items, seed, { preferStyles: ['smart casual'] }))).toEqual(['smart']);
+            }
+        });
+
+        it('a strong signal outweighs a soft one', () => {
+            const items = [
+                { id: 'formal-shirt', type: 'shirt', category: 'tops', styles: ['Formal'], colors: ['Branco'] },
+                { id: 'fav-tee', type: 'tshirt', category: 'tops', styles: ['Casual'], colors: ['Azul'] },
+            ];
+            const opts = { preferStyles: ['formal'], profile: { favoriteColors: ['Azul'] } };
+            for (const seed of days) {
+                expect(ids(pickOutfitOfTheDay(items, seed, opts))).toEqual(['formal-shirt']);
+            }
+        });
+
+        it('keeps set slot rules and every filter with scoring on', () => {
+            const items = [
+                { id: 'suit', type: 'suit', category: 'sets', styles: ['Formal'] },
+                { id: 'shorts', type: 'shorts', category: 'bottoms', styles: ['Formal'] },
+                { id: 'shirt', type: 'shirt', category: 'tops' },
+                { id: 'shoes', type: 'dress_shoes', category: 'shoes' },
+                { id: 'coat', type: 'coat', category: 'outerwear' },
+            ];
+            for (const seed of days) {
+                expect(ids(pickOutfitOfTheDay(items, seed, { tempC: 10, preferStyles: ['formal'], workContext: true })))
+                    .toEqual(['suit', 'shirt', 'shoes']);
             }
         });
     });

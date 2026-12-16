@@ -288,3 +288,58 @@ export function temperatureScore(item, band) {
     }
     return 0;
 }
+
+// --- Style match (calendar formality -> preferStyles) -------------------------
+
+export const STYLE_WEIGHTS = Object.freeze({
+    exact: 4, // an item style equals a preferred style ("Smart casual" = "smart casual")
+    partial: 1, // one starts with the other as whole words ("casual" ~ "casual executivo")
+});
+
+/**
+ * Exact matches beat partial ones. A partial match must be a whole-word
+ * PREFIX, so "casual" no longer matches "smart casual" (the old substring
+ * check did, letting smart-casual pieces win on a casual day).
+ */
+export function styleScore(item, preferStyles) {
+    const preferred = list(preferStyles).map(norm).filter(Boolean);
+    if (preferred.length === 0) return 0;
+    let best = 0;
+    for (const style of itemStyles(item)) {
+        for (const pref of preferred) {
+            if (style === pref) return STYLE_WEIGHTS.exact;
+            if (style.startsWith(`${pref} `) || pref.startsWith(`${style} `)) best = STYLE_WEIGHTS.partial;
+        }
+    }
+    return best;
+}
+
+// --- Color coordination with pieces already in the look -----------------------
+
+export const COLOR_WEIGHTS = Object.freeze({
+    clash: -2, // per already-picked piece in a different saturated color family
+});
+
+/**
+ * Family of an item's primary color (colors[0]). Jeans count as neutral
+ * whatever their color; unknown or missing colors return null.
+ */
+export function primaryColorFamily(item) {
+    if (itemType(item) === 'jeans') return 'neutral';
+    const [primary] = itemColors(item);
+    return primary ? colorFamily(primary) : null;
+}
+
+/**
+ * Simple rules: neutrals (and unknown colors) go with everything, the same
+ * family is fine, two different saturated families clash.
+ */
+export function colorCoordinationScore(item, picked = []) {
+    const family = primaryColorFamily(item);
+    if (!family || family === 'neutral') return 0;
+    return picked.reduce((score, other) => {
+        const otherFamily = primaryColorFamily(other);
+        if (!otherFamily || otherFamily === 'neutral' || otherFamily === family) return score;
+        return score + COLOR_WEIGHTS.clash;
+    }, 0);
+}
