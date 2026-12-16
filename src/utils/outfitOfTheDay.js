@@ -4,7 +4,7 @@
  * changing daily. No AI cost — a lightweight daily hook to bring users back.
  */
 
-import { garmentsConflict, getOccupiedCategories } from './garmentTaxonomy';
+import { garmentsConflict, getOccupiedCategories, resolveGarmentType } from './garmentTaxonomy';
 
 function hashString(str) {
     let h = 0;
@@ -15,20 +15,62 @@ function hashString(str) {
     return Math.abs(h);
 }
 
+// Uses the user's local calendar date (not UTC), so the seed and the
+// weekday/weekend context roll over at the user's own midnight.
 export function todayKey(date = new Date()) {
-    return date.toISOString().split('T')[0]; // YYYY-MM-DD
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`; // YYYY-MM-DD
+}
+
+/**
+ * Whether a day seed (YYYY-MM-DD) falls on a weekday (Mon-Fri). The date is
+ * read as a calendar date, so the result doesn't depend on the runtime timezone.
+ * Returns false for seeds that aren't a date.
+ */
+export function isWeekdaySeed(seed) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(seed));
+    if (!match) return false;
+    const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))).getUTCDay();
+    return day >= 1 && day <= 5;
+}
+
+// Garment types that don't belong in a work look. Only casual types that
+// clearly exist in the taxonomy are listed; everything else stays eligible.
+export const NON_WORK_TYPES = Object.freeze(new Set([
+    'shorts',
+    'joggers',
+    'leggings',
+    'tank_top',
+]));
+
+export function isWorkAppropriate(item) {
+    return !NON_WORK_TYPES.has(resolveGarmentType(item));
+}
+
+/**
+ * Applies the work filter to a slot's candidates. When the filter would leave
+ * the slot empty (e.g. the wardrobe only has shorts), falls back to the
+ * unfiltered candidates so the card still shows a complete look.
+ */
+export function workCandidates(candidates) {
+    const filtered = candidates.filter(isWorkAppropriate);
+    return filtered.length > 0 ? filtered : candidates;
 }
 
 /**
  * @param {Array} items - wardrobe items
  * @param {string} seed - a per-day seed (default: today)
- * @param {{cold?: boolean, preferStyles?: string[]}} [opts]
+ * @param {{cold?: boolean, preferStyles?: string[], workContext?: boolean}} [opts]
  *   - cold: include an outerwear piece if available
+ *   - workContext: exclude non-work pieces (shorts, joggers, leggings, tank
+ *     tops). Defaults to true on weekdays (Mon-Fri) of the seed date, false on
+ *     weekends; falls back to all pieces when none would be left
  *   - preferStyles: bias each category toward items whose styles match (e.g. a
  *     formal day prefers "Formal"/"Smart casual"); falls back to all when none match
  * @returns {Array} one item per available core category (+ outerwear when cold)
  */
 export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
+    const workContext = opts.workContext ?? isWeekdaySeed(seed);
     const prefer = (opts.preferStyles || []).map((s) => s.toLowerCase());
     const matchesPreferred = (item) => {
         if (prefer.length === 0) return false;
@@ -47,9 +89,10 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
     const addForSlot = (slot, acceptedCategories = [slot]) => {
         if (outfit.some((item) => getOccupiedCategories(item).includes(slot))) return;
 
-        const candidates = items.filter((item) =>
+        const available = items.filter((item) =>
             acceptedCategories.includes(item.category)
             && !outfit.some((selected) => garmentsConflict(selected, item)));
+        const candidates = workContext ? workCandidates(available) : available;
         const selected = pickFrom(candidates, slot);
         if (selected) outfit.push(selected);
     };
