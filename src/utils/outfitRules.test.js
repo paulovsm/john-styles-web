@@ -10,6 +10,10 @@ import {
     profileAllows,
     profileScore,
     PROFILE_WEIGHTS,
+    temperatureAllows,
+    temperatureBand,
+    temperatureScore,
+    TEMPERATURE_WEIGHTS,
 } from './outfitRules';
 
 describe('filterWithFallback', () => {
@@ -116,5 +120,36 @@ describe('occasion rules', () => {
         expect(occasionScore({ type: 'shirt', occasions: ['trabalho'] }, 'trabalho'))
             .toBe(OCCASION_WEIGHTS.type + OCCASION_WEIGHTS.tagged);
         expect(occasionScore({ type: 'shirt' }, undefined)).toBe(0);
+    });
+});
+
+describe('temperature rules', () => {
+    it('derives bands from tempC, falling back to the legacy cold flag', () => {
+        expect(temperatureBand(10)).toBe('cold');
+        expect(temperatureBand(17)).toBe('cold');
+        expect(temperatureBand(18)).toBe('mild');
+        expect(temperatureBand(26)).toBe('mild');
+        expect(temperatureBand(27)).toBe('hot');
+        expect(temperatureBand(30, true)).toBe('hot'); // tempC wins
+        expect(temperatureBand(undefined, true)).toBe('cold');
+        expect(temperatureBand(undefined, false)).toBeNull();
+        expect(temperatureBand(Number.NaN)).toBeNull();
+    });
+
+    it('excludes shorts only when cold', () => {
+        expect(temperatureAllows('cold')({ type: 'shorts' })).toBe(false);
+        expect(temperatureAllows('cold')({ type: 'sandals' })).toBe(true);
+        expect(temperatureAllows('hot')({ type: 'shorts' })).toBe(true);
+        expect(temperatureAllows(null)({ type: 'shorts' })).toBe(true);
+    });
+
+    it('scores warmth for the band', () => {
+        expect(temperatureScore({ type: 'coat' }, 'cold')).toBe(TEMPERATURE_WEIGHTS.warmOuterwear);
+        expect(temperatureScore({ type: 'blazer' }, 'cold')).toBe(0);
+        expect(temperatureScore({ type: 'sandals' }, 'cold')).toBe(TEMPERATURE_WEIGHTS.sandals);
+        expect(temperatureScore({ type: 'tshirt' }, 'hot')).toBe(TEMPERATURE_WEIGHTS.lightTop);
+        expect(temperatureScore({ type: 'boots' }, 'hot')).toBe(-TEMPERATURE_WEIGHTS.boots);
+        expect(temperatureScore({ type: 'suit' }, 'hot')).toBe(TEMPERATURE_WEIGHTS.heavySet);
+        expect(temperatureScore({ type: 'coat' }, 'mild')).toBe(0);
     });
 });

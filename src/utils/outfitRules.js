@@ -234,3 +234,57 @@ export function occasionScore(item, occasion) {
     if (list(item?.occasions).some((tag) => norm(tag) === key)) score += OCCASION_WEIGHTS.tagged;
     return score;
 }
+
+// --- Temperature -------------------------------------------------------------
+
+// Bands from the current temperature (°C): cold < 18, mild 18-26, hot > 26.
+export const TEMPERATURE_BANDS = Object.freeze({ coldBelow: 18, hotAbove: 26 });
+
+/**
+ * 'cold' | 'mild' | 'hot', or null when unknown (e.g. geolocation denied). A
+ * numeric tempC wins; without it the legacy boolean `cold` maps to 'cold'.
+ */
+export function temperatureBand(tempC, cold = false) {
+    if (Number.isFinite(tempC)) {
+        if (tempC < TEMPERATURE_BANDS.coldBelow) return 'cold';
+        if (tempC > TEMPERATURE_BANDS.hotAbove) return 'hot';
+        return 'mild';
+    }
+    return cold ? 'cold' : null;
+}
+
+// Warm outerwear is preferred over blazer/vest when it's cold. Sandals are only
+// deprioritized (not excluded): the type also covers dress sandals.
+const WARM_OUTERWEAR = ['coat', 'jacket', 'sweater', 'hoodie', 'sweatshirt'];
+const LIGHT_TOPS = ['tshirt', 'polo', 'blouse', 'tank_top'];
+// Sets that also fill the outerwear slot: too heavy for a hot day.
+const HEAVY_SETS = ['suit', 'tuxedo'];
+
+export const TEMPERATURE_WEIGHTS = Object.freeze({
+    warmOuterwear: 2, // cold: coat/jacket/sweater/hoodie/sweatshirt over blazer/vest
+    boots: 1, // cold: +1, hot: -1
+    sandals: -1, // cold
+    lightTop: 1, // hot
+    heavySet: -2, // hot: suit/tuxedo
+});
+
+/** Hard filter for the band: shorts are excluded when it's cold. */
+export function temperatureAllows(band) {
+    if (band !== 'cold') return () => true;
+    return (item) => itemType(item) !== 'shorts';
+}
+
+export function temperatureScore(item, band) {
+    const type = itemType(item);
+    if (band === 'cold') {
+        if (WARM_OUTERWEAR.includes(type)) return TEMPERATURE_WEIGHTS.warmOuterwear;
+        if (type === 'boots') return TEMPERATURE_WEIGHTS.boots;
+        if (type === 'sandals') return TEMPERATURE_WEIGHTS.sandals;
+    }
+    if (band === 'hot') {
+        if (LIGHT_TOPS.includes(type)) return TEMPERATURE_WEIGHTS.lightTop;
+        if (type === 'boots') return -TEMPERATURE_WEIGHTS.boots;
+        if (HEAVY_SETS.includes(type)) return TEMPERATURE_WEIGHTS.heavySet;
+    }
+    return 0;
+}

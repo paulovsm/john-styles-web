@@ -12,6 +12,9 @@ import {
     occasionWorkContext,
     profileAllows,
     profileScore,
+    temperatureAllows,
+    temperatureBand,
+    temperatureScore,
 } from './outfitRules';
 
 function hashString(str) {
@@ -67,8 +70,12 @@ export function workCandidates(candidates) {
 /**
  * @param {Array} items - wardrobe items
  * @param {string} seed - a per-day seed (default: today)
- * @param {{cold?: boolean, preferStyles?: string[], workContext?: boolean}} [opts]
- *   - cold: include an outerwear piece if available
+ * @param {{cold?: boolean, tempC?: number, preferStyles?: string[], workContext?: boolean,
+ *   occasion?: string, profile?: Object}} [opts]
+ *   - tempC: current temperature; sets the band (cold < 18, mild 18-26, hot > 26).
+ *     Cold adds an outerwear piece (warm ones preferred) and excludes shorts
+ *     (with fallback); hot never adds outerwear and favors light pieces
+ *   - cold: legacy flag, used as the cold band when tempC isn't known
  *   - workContext: exclude non-work pieces (shorts, joggers, leggings, tank
  *     tops). Defaults to true on weekdays (Mon-Fri) of the seed date, false on
  *     weekends; falls back to all pieces when none would be left
@@ -87,6 +94,8 @@ export function workCandidates(candidates) {
 export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
     const workContext = opts.workContext ?? occasionWorkContext(opts.occasion) ?? isWeekdaySeed(seed);
     const allowedByOccasion = occasionAllows(opts.occasion);
+    const band = temperatureBand(opts.tempC, opts.cold);
+    const allowedByTemperature = temperatureAllows(band);
     const allowedByProfile = profileAllows(opts.profile);
     const prefer = (opts.preferStyles || []).map((s) => s.toLowerCase());
     const matchesPreferred = (item) => {
@@ -99,8 +108,10 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
         if (candidates.length === 0) return null;
         const preferred = candidates.filter(matchesPreferred);
         const pool = preferred.length > 0 ? preferred : candidates;
-        // Occasion fit and profile likes rank the pool; the day seed rotates among the best.
-        const scores = pool.map((item) => occasionScore(item, opts.occasion) + profileScore(item, opts.profile));
+        // Occasion fit, temperature fit and profile likes rank the pool; the day seed rotates among the best.
+        const scores = pool.map((item) => occasionScore(item, opts.occasion)
+            + temperatureScore(item, band)
+            + profileScore(item, opts.profile));
         const best = Math.max(...scores);
         const top = pool.filter((_, i) => scores[i] === best);
         return top[hashString(`${seed}:${slot}`) % top.length];
@@ -116,7 +127,8 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
         // Hard filters, each falling back to its input when it would empty the slot.
         const forWork = workContext ? workCandidates(available) : available;
         const forOccasion = filterWithFallback(forWork, allowedByOccasion);
-        const candidates = filterWithFallback(forOccasion, allowedByProfile);
+        const forTemperature = filterWithFallback(forOccasion, allowedByTemperature);
+        const candidates = filterWithFallback(forTemperature, allowedByProfile);
         const selected = pickFrom(candidates, slot);
         if (selected) outfit.push(selected);
     };
@@ -126,7 +138,7 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
     addForSlot('bottoms', ['bottoms', 'sets']);
     addForSlot('tops');
     addForSlot('shoes');
-    if (opts.cold) addForSlot('outerwear');
+    if (band === 'cold') addForSlot('outerwear');
 
     return outfit;
 }

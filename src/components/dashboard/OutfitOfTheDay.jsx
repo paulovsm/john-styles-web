@@ -22,14 +22,15 @@ export default function OutfitOfTheDay({ weather, dailyContext }) {
     const experience = useExperience();
 
     const cold = weather?.status === 'ready' && weather.cold;
+    const tempC = weather?.status === 'ready' ? weather.tempC : undefined;
     const calendarConnected = dailyContext?.connected;
     const formality = dailyContext?.formality;
     const occasion = calendarConnected ? dailyContext?.occasion : undefined;
 
     const outfit = useMemo(() => {
         const preferStyles = calendarConnected ? preferStylesForFormality(formality) : [];
-        return pickOutfitOfTheDay(allItems, undefined, { cold, preferStyles, profile, occasion });
-    }, [allItems, cold, calendarConnected, formality, profile, occasion]);
+        return pickOutfitOfTheDay(allItems, undefined, { cold, tempC, preferStyles, profile, occasion });
+    }, [allItems, cold, tempC, calendarConnected, formality, profile, occasion]);
 
     // Flag a weak recommendation so the card is honest about it (P1 #4): an
     // incomplete outfit (missing a core category) or a very thin wardrobe.

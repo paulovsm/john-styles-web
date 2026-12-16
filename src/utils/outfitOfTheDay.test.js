@@ -304,4 +304,78 @@ describe('pickOutfitOfTheDay', () => {
             }
         });
     });
+
+    describe('temperature bands', () => {
+        const saturday = '2026-12-19';
+        const days = [];
+        for (let day = 1; day <= 28; day++) days.push(todayKey(new Date(2026, 1, day)));
+        const ids = (outfit) => outfit.map((item) => item.id);
+
+        const wardrobe = [
+            { id: 'shorts', type: 'shorts', category: 'bottoms' },
+            { id: 'jeans', type: 'jeans', category: 'bottoms' },
+            { id: 'tee', type: 'tshirt', category: 'tops' },
+            { id: 'shirt', type: 'shirt', category: 'tops' },
+            { id: 'sneakers', type: 'sneakers', category: 'shoes' },
+            { id: 'boots', type: 'boots', category: 'shoes' },
+            { id: 'coat', type: 'coat', category: 'outerwear' },
+            { id: 'sweater', type: 'sweater', category: 'outerwear' },
+            { id: 'blazer', type: 'blazer', category: 'outerwear' },
+            { id: 'vest', type: 'vest', category: 'outerwear' },
+        ];
+
+        it('hot never adds outerwear and favors light pieces', () => {
+            for (const seed of days) {
+                const outfit = pickOutfitOfTheDay(wardrobe, seed, { tempC: 31 });
+                expect(outfit.map((item) => item.category)).not.toContain('outerwear');
+                expect(ids(outfit)).toContain('tee');
+                expect(ids(outfit)).not.toContain('boots');
+            }
+        });
+
+        it('hot deprioritizes a suit, which would also fill the outerwear slot', () => {
+            const items = [
+                { id: 'suit', type: 'suit', category: 'sets' },
+                { id: 'trousers', type: 'trousers', category: 'bottoms' },
+                { id: 'shirt', type: 'shirt', category: 'tops' },
+            ];
+            for (const seed of days) {
+                expect(ids(pickOutfitOfTheDay(items, seed, { tempC: 30 }))[0]).toBe('trousers');
+            }
+        });
+
+        it('cold excludes shorts (even on a weekend) and prefers warm outerwear over blazer/vest', () => {
+            for (const seed of days) {
+                const outfit = ids(pickOutfitOfTheDay(wardrobe, seed, { tempC: 12, workContext: false }));
+                expect(outfit[0]).toBe('jeans');
+                expect(['coat', 'sweater']).toContain(outfit[3]);
+                expect(outfit[2]).toBe('boots');
+            }
+        });
+
+        it('cold falls back to shorts when they are the only bottom', () => {
+            const onlyShorts = wardrobe.filter((item) => item.id !== 'jeans');
+            expect(ids(pickOutfitOfTheDay(onlyShorts, saturday, { tempC: 12 }))[0]).toBe('shorts');
+        });
+
+        it('mild adds no outerwear and keeps the weekend behavior', () => {
+            for (const seed of days) {
+                const outfit = pickOutfitOfTheDay(wardrobe, seed, { tempC: 22 });
+                expect(outfit.map((item) => item.category)).not.toContain('outerwear');
+            }
+        });
+
+        it('the legacy cold flag still works without tempC', () => {
+            const outfit = pickOutfitOfTheDay(wardrobe, saturday, { cold: true });
+            expect(outfit.map((item) => item.category)).toContain('outerwear');
+            expect(ids(outfit)).not.toContain('shorts');
+        });
+
+        it('unknown temperature (geolocation denied) keeps the previous behavior', () => {
+            for (const seed of days) {
+                expect(pickOutfitOfTheDay(wardrobe, seed, { tempC: undefined, cold: false }))
+                    .toEqual(pickOutfitOfTheDay(wardrobe, seed));
+            }
+        });
+    });
 });
