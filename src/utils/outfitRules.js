@@ -168,3 +168,69 @@ export function profileScore(item, profile) {
 
     return score;
 }
+
+// --- Calendar occasion -------------------------------------------------------
+
+// Occasions are the canonical PT tokens classified server-side in
+// api/_occasions.js. Work occasions turn the weekday work filter on even on a
+// weekend; relaxed ones turn it off even on a weekday.
+const WORK_OCCASIONS = new Set(['trabalho', 'casual executivo']);
+const RELAXED_OCCASIONS = new Set(['esporte', 'lazer', 'viagem']);
+
+// Dressy occasions exclude clearly casual types (hard filter, with fallback).
+const DRESSY_EXCLUDED = ['shorts', 'joggers', 'leggings', 'tank_top', 'sneakers'];
+const OCCASION_EXCLUDED_TYPES = {
+    festa: DRESSY_EXCLUDED,
+    'evento formal': [...DRESSY_EXCLUDED, 'tshirt', 'hoodie', 'sweatshirt', 'cargo_pants'],
+    'casamento ou formatura': [...DRESSY_EXCLUDED, 'tshirt', 'hoodie', 'sweatshirt', 'cargo_pants'],
+};
+
+// Types that fit each occasion best (score boost, never a filter).
+const FORMAL_EVENT_TYPES = ['suit', 'tuxedo', 'dress', 'shirt', 'trousers', 'dress_shoes', 'heels', 'blazer'];
+const OCCASION_BOOSTED_TYPES = {
+    trabalho: ['shirt', 'polo', 'blouse', 'trousers', 'chinos', 'skirt', 'loafers', 'dress_shoes', 'blazer'],
+    'casual executivo': ['shirt', 'polo', 'chinos', 'trousers', 'loafers', 'blazer'],
+    'dia a dia': ['tshirt', 'jeans', 'sneakers'],
+    festa: ['shirt', 'blouse', 'dress', 'jumpsuit', 'heels', 'loafers', 'boots'],
+    esporte: ['tshirt', 'tank_top', 'shorts', 'joggers', 'leggings', 'sneakers', 'hoodie'],
+    encontro: ['shirt', 'blouse', 'dress', 'jeans', 'loafers', 'boots', 'heels'],
+    'evento formal': FORMAL_EVENT_TYPES,
+    'casamento ou formatura': FORMAL_EVENT_TYPES,
+    viagem: ['tshirt', 'jeans', 'chinos', 'casual_pants', 'sneakers', 'jacket'],
+    lazer: ['tshirt', 'polo', 'shorts', 'jeans', 'sneakers', 'sandals'],
+};
+
+export const OCCASION_WEIGHTS = Object.freeze({
+    type: 2, // the garment type suits the day's occasion
+    tagged: 2, // the item itself is tagged with the occasion (item.occasions)
+});
+
+export function normalizeOccasion(occasion) {
+    return norm(occasion) || null;
+}
+
+/**
+ * Whether the occasion turns the work filter on (true), off (false) or leaves
+ * the weekday default (null).
+ */
+export function occasionWorkContext(occasion) {
+    const key = normalizeOccasion(occasion);
+    if (WORK_OCCASIONS.has(key)) return true;
+    if (RELAXED_OCCASIONS.has(key)) return false;
+    return null;
+}
+
+export function occasionAllows(occasion) {
+    const excluded = OCCASION_EXCLUDED_TYPES[normalizeOccasion(occasion)];
+    if (!excluded) return () => true;
+    return (item) => !excluded.includes(itemType(item));
+}
+
+export function occasionScore(item, occasion) {
+    const key = normalizeOccasion(occasion);
+    if (!key) return 0;
+    let score = 0;
+    if ((OCCASION_BOOSTED_TYPES[key] || []).includes(itemType(item))) score += OCCASION_WEIGHTS.type;
+    if (list(item?.occasions).some((tag) => norm(tag) === key)) score += OCCASION_WEIGHTS.tagged;
+    return score;
+}

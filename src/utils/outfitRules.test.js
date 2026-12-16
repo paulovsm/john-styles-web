@@ -3,6 +3,10 @@ import {
     colorFamily,
     filterWithFallback,
     isBrightColor,
+    occasionAllows,
+    occasionScore,
+    occasionWorkContext,
+    OCCASION_WEIGHTS,
     profileAllows,
     profileScore,
     PROFILE_WEIGHTS,
@@ -82,5 +86,35 @@ describe('profileScore (likes)', () => {
 
     it('is zero without a profile', () => {
         expect(profileScore({ colors: ['Azul'] }, undefined)).toBe(0);
+    });
+});
+
+describe('occasion rules', () => {
+    it('turns the work filter on, off, or leaves the weekday default', () => {
+        expect(occasionWorkContext('trabalho')).toBe(true);
+        expect(occasionWorkContext('Casual Executivo')).toBe(true);
+        expect(occasionWorkContext('esporte')).toBe(false);
+        expect(occasionWorkContext('lazer')).toBe(false);
+        expect(occasionWorkContext('viagem')).toBe(false);
+        expect(occasionWorkContext('dia a dia')).toBeNull();
+        expect(occasionWorkContext(undefined)).toBeNull();
+    });
+
+    it('excludes casual types on dressy occasions only', () => {
+        expect(occasionAllows('festa')({ type: 'sneakers' })).toBe(false);
+        expect(occasionAllows('festa')({ type: 'tshirt' })).toBe(true);
+        expect(occasionAllows('evento formal')({ type: 'tshirt' })).toBe(false);
+        expect(occasionAllows('casamento ou formatura')({ type: 'shorts' })).toBe(false);
+        expect(occasionAllows('casamento ou formatura')({ type: 'dress_shoes' })).toBe(true);
+        expect(occasionAllows('esporte')({ type: 'shorts' })).toBe(true);
+        expect(occasionAllows(undefined)({ type: 'shorts' })).toBe(true);
+    });
+
+    it('boosts types that suit the occasion and items tagged with it', () => {
+        expect(occasionScore({ type: 'joggers' }, 'esporte')).toBe(OCCASION_WEIGHTS.type);
+        expect(occasionScore({ type: 'joggers' }, 'trabalho')).toBe(0);
+        expect(occasionScore({ type: 'shirt', occasions: ['trabalho'] }, 'trabalho'))
+            .toBe(OCCASION_WEIGHTS.type + OCCASION_WEIGHTS.tagged);
+        expect(occasionScore({ type: 'shirt' }, undefined)).toBe(0);
     });
 });

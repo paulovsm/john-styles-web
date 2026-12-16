@@ -244,4 +244,64 @@ describe('pickOutfitOfTheDay', () => {
             }
         });
     });
+
+    describe('calendar occasion', () => {
+        const weekday = '2026-12-16'; // Wednesday
+        const saturday = '2026-12-19';
+        const days = [];
+        for (let day = 1; day <= 28; day++) days.push(todayKey(new Date(2026, 1, day)));
+        const ids = (outfit) => outfit.map((item) => item.id);
+
+        const wardrobe = [
+            { id: 'shorts', type: 'shorts', category: 'bottoms' },
+            { id: 'joggers', type: 'joggers', category: 'bottoms' },
+            { id: 'trousers', type: 'trousers', category: 'bottoms' },
+            { id: 'tee', type: 'tshirt', category: 'tops' },
+            { id: 'shirt', type: 'shirt', category: 'tops' },
+            { id: 'sneakers', type: 'sneakers', category: 'shoes' },
+            { id: 'loafers', type: 'loafers', category: 'shoes' },
+        ];
+
+        it('esporte on a weekday allows (and favors) sport pieces', () => {
+            const outfit = ids(pickOutfitOfTheDay(wardrobe, weekday, { occasion: 'esporte' }));
+            expect(['shorts', 'joggers']).toContain(outfit[0]);
+            expect(outfit.slice(1)).toEqual(['tee', 'sneakers']);
+        });
+
+        it('trabalho on a weekday keeps the work filter and favors work pieces', () => {
+            for (const seed of days) {
+                expect(ids(pickOutfitOfTheDay(wardrobe, seed, { occasion: 'trabalho' })))
+                    .toEqual(['trousers', 'shirt', 'loafers']);
+            }
+        });
+
+        it('trabalho turns the work filter on even on a weekend', () => {
+            const casual = wardrobe.filter((item) => !['trousers'].includes(item.id))
+                .concat({ id: 'jeans', type: 'jeans', category: 'bottoms' });
+            expect(ids(pickOutfitOfTheDay(casual, saturday, { occasion: 'trabalho' }))[0]).toBe('jeans');
+        });
+
+        it('dressy occasions exclude sneakers and casual bottoms, with fallback', () => {
+            for (const seed of days) {
+                const outfit = ids(pickOutfitOfTheDay(wardrobe, seed, { occasion: 'festa', workContext: false }));
+                expect(outfit).not.toContain('sneakers');
+                expect(outfit).not.toContain('shorts');
+                expect(outfit).not.toContain('joggers');
+            }
+            const onlySneakers = wardrobe.filter((item) => item.id !== 'loafers');
+            expect(ids(pickOutfitOfTheDay(onlySneakers, weekday, { occasion: 'evento formal' }))).toContain('sneakers');
+        });
+
+        it('an explicit workContext still wins over the occasion', () => {
+            const outfit = ids(pickOutfitOfTheDay(wardrobe, weekday, { occasion: 'esporte', workContext: true }));
+            expect(outfit[0]).toBe('trousers');
+        });
+
+        it('no occasion (calendar not connected) keeps the previous behavior', () => {
+            for (const seed of days) {
+                expect(pickOutfitOfTheDay(wardrobe, seed, { occasion: undefined }))
+                    .toEqual(pickOutfitOfTheDay(wardrobe, seed));
+            }
+        });
+    });
 });

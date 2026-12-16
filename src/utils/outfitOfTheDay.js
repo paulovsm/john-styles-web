@@ -5,7 +5,14 @@
  */
 
 import { garmentsConflict, getOccupiedCategories, resolveGarmentType } from './garmentTaxonomy';
-import { filterWithFallback, profileAllows, profileScore } from './outfitRules';
+import {
+    filterWithFallback,
+    occasionAllows,
+    occasionScore,
+    occasionWorkContext,
+    profileAllows,
+    profileScore,
+} from './outfitRules';
 
 function hashString(str) {
     let h = 0;
@@ -65,6 +72,11 @@ export function workCandidates(candidates) {
  *   - workContext: exclude non-work pieces (shorts, joggers, leggings, tank
  *     tops). Defaults to true on weekdays (Mon-Fri) of the seed date, false on
  *     weekends; falls back to all pieces when none would be left
+ *   - occasion: the calendar occasion (api/_occasions.js). "trabalho" and
+ *     "casual executivo" turn the work filter on even on weekends; "esporte",
+ *     "lazer" and "viagem" turn it off even on weekdays. Dressy occasions
+ *     (festa, evento formal, casamento ou formatura) exclude casual types,
+ *     with fallback. Types that suit the occasion get a score boost
  *   - profile: the onboarding profile. Its dislikes are a hard filter (with
  *     the same per-slot fallback); favorite colors and archetypes raise an
  *     item's score among the eligible ones (see profileScore)
@@ -73,7 +85,8 @@ export function workCandidates(candidates) {
  * @returns {Array} one item per available core category (+ outerwear when cold)
  */
 export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
-    const workContext = opts.workContext ?? isWeekdaySeed(seed);
+    const workContext = opts.workContext ?? occasionWorkContext(opts.occasion) ?? isWeekdaySeed(seed);
+    const allowedByOccasion = occasionAllows(opts.occasion);
     const allowedByProfile = profileAllows(opts.profile);
     const prefer = (opts.preferStyles || []).map((s) => s.toLowerCase());
     const matchesPreferred = (item) => {
@@ -86,8 +99,8 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
         if (candidates.length === 0) return null;
         const preferred = candidates.filter(matchesPreferred);
         const pool = preferred.length > 0 ? preferred : candidates;
-        // Profile likes rank the pool; the day seed rotates among the best.
-        const scores = pool.map((item) => profileScore(item, opts.profile));
+        // Occasion fit and profile likes rank the pool; the day seed rotates among the best.
+        const scores = pool.map((item) => occasionScore(item, opts.occasion) + profileScore(item, opts.profile));
         const best = Math.max(...scores);
         const top = pool.filter((_, i) => scores[i] === best);
         return top[hashString(`${seed}:${slot}`) % top.length];
@@ -100,8 +113,10 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
         const available = items.filter((item) =>
             acceptedCategories.includes(item.category)
             && !outfit.some((selected) => garmentsConflict(selected, item)));
-        const contextual = workContext ? workCandidates(available) : available;
-        const candidates = filterWithFallback(contextual, allowedByProfile);
+        // Hard filters, each falling back to its input when it would empty the slot.
+        const forWork = workContext ? workCandidates(available) : available;
+        const forOccasion = filterWithFallback(forWork, allowedByOccasion);
+        const candidates = filterWithFallback(forOccasion, allowedByProfile);
         const selected = pickFrom(candidates, slot);
         if (selected) outfit.push(selected);
     };
