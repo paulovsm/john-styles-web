@@ -175,4 +175,73 @@ describe('pickOutfitOfTheDay', () => {
             expect(picked.filter((id) => nonWork.includes(id))).toEqual([]);
         });
     });
+
+    describe('profile', () => {
+        const days = [];
+        for (let day = 1; day <= 28; day++) days.push(todayKey(new Date(2026, 1, day)));
+        const ids = (outfit) => outfit.map((item) => item.id);
+
+        const wardrobe = [
+            { id: 'red-tee', type: 'tshirt', category: 'tops', colors: ['Vermelho'] },
+            { id: 'yellow-tee', type: 'tshirt', category: 'tops', colors: ['Amarelo'] },
+            { id: 'white-tee', type: 'tshirt', category: 'tops', colors: ['Branco'] },
+            { id: 'grey-tee', type: 'tshirt', category: 'tops', colors: ['Cinza'] },
+            { id: 'jeans', type: 'jeans', category: 'bottoms', colors: ['Azul'] },
+            { id: 'sneakers', type: 'sneakers', category: 'shoes', colors: ['Branco'] },
+        ];
+
+        it('never picks a disliked item while alternatives exist', () => {
+            const profile = { dislikes: ['cores vivas'] };
+            const unfiltered = days.map((seed) => ids(pickOutfitOfTheDay(wardrobe, seed))[1]);
+            expect(unfiltered.some((id) => id === 'red-tee' || id === 'yellow-tee')).toBe(true);
+            for (const seed of days) {
+                expect(['white-tee', 'grey-tee']).toContain(ids(pickOutfitOfTheDay(wardrobe, seed, { profile }))[1]);
+            }
+        });
+
+        it('falls back to the pre-profile candidates when dislikes empty a slot', () => {
+            const onlyBright = wardrobe.filter((item) => item.id !== 'white-tee' && item.id !== 'grey-tee');
+            const profile = { dislikes: ['cores vivas'] };
+            for (const seed of days) {
+                const top = ids(pickOutfitOfTheDay(onlyBright, seed, { profile }))[1];
+                expect(['red-tee', 'yellow-tee']).toContain(top);
+            }
+        });
+
+        it('applies dislikes after the weekday filter and keeps its fallback', () => {
+            const items = [
+                { id: 'shorts', type: 'shorts', category: 'bottoms' },
+                { id: 'skinny', name: 'Calça skinny', type: 'jeans', category: 'bottoms' },
+                { id: 'chinos', type: 'chinos', category: 'bottoms' },
+            ];
+            const profile = { dislikes: ['roupas justas'] };
+            expect(ids(pickOutfitOfTheDay(items, '2026-12-16', { profile }))).toEqual(['chinos']);
+            // Dislikes would empty the work candidates -> back to the work-filtered ones.
+            expect(ids(pickOutfitOfTheDay(items.slice(0, 2), '2026-12-16', { profile }))).toEqual(['skinny']);
+        });
+
+        it('boosts favorite colors without making them mandatory', () => {
+            const profile = { favoriteColors: ['Cinza'] };
+            for (const seed of days) {
+                expect(ids(pickOutfitOfTheDay(wardrobe, seed, { profile }))[1]).toBe('grey-tee');
+            }
+            const noGrey = wardrobe.filter((item) => item.id !== 'grey-tee');
+            expect(pickOutfitOfTheDay(noGrey, days[0], { profile })).toHaveLength(3);
+        });
+
+        it('keeps preferStyles ahead of profile likes', () => {
+            const items = [
+                { id: 'grey-tee', type: 'tshirt', category: 'tops', colors: ['Cinza'], styles: ['Casual'] },
+                { id: 'shirt', type: 'shirt', category: 'tops', colors: ['Branco'], styles: ['Formal'] },
+            ];
+            const outfit = pickOutfitOfTheDay(items, days[0], { profile: { favoriteColors: ['Cinza'] }, preferStyles: ['formal'] });
+            expect(ids(outfit)).toEqual(['shirt']);
+        });
+
+        it('behaves as before without a profile', () => {
+            for (const seed of days) {
+                expect(pickOutfitOfTheDay(wardrobe, seed, { profile: {} })).toEqual(pickOutfitOfTheDay(wardrobe, seed));
+            }
+        });
+    });
 });

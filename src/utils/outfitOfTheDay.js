@@ -5,6 +5,7 @@
  */
 
 import { garmentsConflict, getOccupiedCategories, resolveGarmentType } from './garmentTaxonomy';
+import { filterWithFallback, profileAllows, profileScore } from './outfitRules';
 
 function hashString(str) {
     let h = 0;
@@ -53,8 +54,7 @@ export function isWorkAppropriate(item) {
  * unfiltered candidates so the card still shows a complete look.
  */
 export function workCandidates(candidates) {
-    const filtered = candidates.filter(isWorkAppropriate);
-    return filtered.length > 0 ? filtered : candidates;
+    return filterWithFallback(candidates, isWorkAppropriate);
 }
 
 /**
@@ -65,12 +65,16 @@ export function workCandidates(candidates) {
  *   - workContext: exclude non-work pieces (shorts, joggers, leggings, tank
  *     tops). Defaults to true on weekdays (Mon-Fri) of the seed date, false on
  *     weekends; falls back to all pieces when none would be left
+ *   - profile: the onboarding profile. Its dislikes are a hard filter (with
+ *     the same per-slot fallback); favorite colors and archetypes raise an
+ *     item's score among the eligible ones (see profileScore)
  *   - preferStyles: bias each category toward items whose styles match (e.g. a
  *     formal day prefers "Formal"/"Smart casual"); falls back to all when none match
  * @returns {Array} one item per available core category (+ outerwear when cold)
  */
 export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
     const workContext = opts.workContext ?? isWeekdaySeed(seed);
+    const allowedByProfile = profileAllows(opts.profile);
     const prefer = (opts.preferStyles || []).map((s) => s.toLowerCase());
     const matchesPreferred = (item) => {
         if (prefer.length === 0) return false;
@@ -82,7 +86,11 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
         if (candidates.length === 0) return null;
         const preferred = candidates.filter(matchesPreferred);
         const pool = preferred.length > 0 ? preferred : candidates;
-        return pool[hashString(`${seed}:${slot}`) % pool.length];
+        // Profile likes rank the pool; the day seed rotates among the best.
+        const scores = pool.map((item) => profileScore(item, opts.profile));
+        const best = Math.max(...scores);
+        const top = pool.filter((_, i) => scores[i] === best);
+        return top[hashString(`${seed}:${slot}`) % top.length];
     };
 
     const outfit = [];
@@ -92,7 +100,8 @@ export function pickOutfitOfTheDay(items = [], seed = todayKey(), opts = {}) {
         const available = items.filter((item) =>
             acceptedCategories.includes(item.category)
             && !outfit.some((selected) => garmentsConflict(selected, item)));
-        const candidates = workContext ? workCandidates(available) : available;
+        const contextual = workContext ? workCandidates(available) : available;
+        const candidates = filterWithFallback(contextual, allowedByProfile);
         const selected = pickFrom(candidates, slot);
         if (selected) outfit.push(selected);
     };
