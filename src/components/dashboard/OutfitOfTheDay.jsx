@@ -12,6 +12,7 @@ import { preferStylesForFormality } from '../../hooks/useDailyContext';
 import { calendarService } from '../../services/api/calendarService';
 import { useHorizontalCarousel } from '../../hooks/useHorizontalCarousel';
 import { useExperience } from '../../experience/ExperienceContext';
+import { useSuggestionHistory } from '../../hooks/useSuggestionHistory';
 
 export default function OutfitOfTheDay({ weather, dailyContext }) {
     const { allItems } = useWardrobeContext();
@@ -36,7 +37,20 @@ export default function OutfitOfTheDay({ weather, dailyContext }) {
 
     const { scroller, canScroll, scrollByDir } = useHorizontalCarousel(outfit.length);
 
-    const tryOn = () => navigate('/try-on', { state: { preselect: outfit.map((i) => i.id) } });
+    // Invisible history: records the suggestion once it was really seen, and
+    // links the try-on journey back to it through the navigation state.
+    const suggestionHistory = useSuggestionHistory({ outfit, allItems, weather, dailyContext });
+
+    const tryOn = () => {
+        suggestionHistory.flush();
+        const info = suggestionHistory.info;
+        navigate('/try-on', {
+            state: {
+                preselect: outfit.map((i) => i.id),
+                history: { source: 'daily', journeyId: info?.journeyId || null, parentEventId: info?.eventId || null },
+            },
+        });
+    };
 
     const connectCalendar = async () => {
         try { await calendarService.connect(); } catch { /* surfaced by redirect */ }
