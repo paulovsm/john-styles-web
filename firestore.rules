@@ -22,6 +22,17 @@ service cloud.firestore {
       match /gallery/{docId}  { allow read, write: if isOwner(userId); }
       match /outfits/{docId}  { allow read, write: if isOwner(userId); }
 
+      // Look history (docs/look-history.md): append-only. The owner reads and
+      // creates; nobody updates or deletes from the client. Writing an id that
+      // already exists is an update, so deterministic ids (daily suggestion,
+      // snapshots) are deduplicated here as well. Account deletion removes this
+      // subcollection server-side (Admin SDK) — it does not cascade.
+      match /historyEvents/{eventId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidHistoryEvent(request.resource.data);
+        allow update, delete: if false;
+      }
+
       // Server-only secrets (e.g. Google Calendar refresh token). Never exposed
       // to the client — read/written solely via the Admin SDK.
       match /private/{docId} { allow read, write: if false; }
@@ -35,5 +46,35 @@ service cloud.firestore {
 
   function isOwner(userId) {
     return request.auth != null && request.auth.uid == userId;
+  }
+
+  // Shape of a history event (schemaVersion 1). Mirrors validateEvent() in
+  // src/services/storage/lookHistoryModel.js; per-type detail stays in the
+  // client, the rules keep the shape, the type list and the size caps.
+  function isValidHistoryEvent(d) {
+    let fields = ['schemaVersion', 'type', 'origin', 'createdAt', 'clientAt',
+      'localDate', 'localHour', 'timezone', 'app', 'profileVersion',
+      'journeyId', 'parentEventId', 'look', 'context', 'algorithm',
+      'wardrobe', 'item', 'profile', 'snapshot', 'worn', 'swap', 'feedback'];
+    let lookTypes = ['suggestion_shown', 'suggestion_swapped', 'tryon_opened',
+      'tryon_generated', 'outfit_saved', 'gallery_saved', 'worn_confirmed'];
+    let itemTypes = ['item_added', 'item_updated', 'item_removed'];
+    return d.keys().hasAll(fields)
+      && d.keys().hasOnly(fields)
+      && d.schemaVersion == 1
+      && d.type in lookTypes.concat(itemTypes).concat(
+           ['look_feedback', 'profile_snapshot', 'wardrobe_snapshot'])
+      && d.origin in ['live', 'backfill']
+      && d.createdAt == request.time
+      && d.localDate is string && d.localDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && (!(d.type in lookTypes) || d.look != null)
+      && (!(d.type in itemTypes) || d.item != null)
+      && (d.type != 'profile_snapshot' || d.profile != null)
+      && (d.type != 'wardrobe_snapshot' || d.snapshot != null)
+      && (d.type != 'look_feedback' || d.feedback != null)
+      && (d.look == null || (d.look.itemIds is list
+           && d.look.itemIds.size() > 0 && d.look.itemIds.size() <= 12))
+      && (d.snapshot == null || (d.snapshot.items is list
+           && d.snapshot.items.size() <= 500));
   }
 }
