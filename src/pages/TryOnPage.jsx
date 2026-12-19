@@ -30,7 +30,11 @@ import JohnSignature from '../components/common/JohnSignature';
 
 
 export default function TryOnPage() {
-    const { items } = useWardrobeContext();
+    // `items` is the wardrobe as filtered on the wardrobe page (category, color,
+    // style, search): it drives the picker grid. Anything that resolves ids —
+    // a pre-selection or a saved outfit — must use `allItems`, or an active
+    // filter silently drops pieces of the look.
+    const { items, allItems } = useWardrobeContext();
     const location = useLocation();
     const { currentUser } = useAuth();
     const { profile, updateProfile } = useUserProfileContext();
@@ -85,8 +89,8 @@ export default function TryOnPage() {
     // Preselect items when arriving from the dashboard "outfit of the day".
     const preselectIds = location.state?.preselect;
     React.useEffect(() => {
-        if (!preselectIds?.length || items.length === 0) return;
-        const resolved = preselectIds.map((id) => items.find((i) => i.id === id)).filter(Boolean);
+        if (!preselectIds?.length || allItems.length === 0) return;
+        const resolved = preselectIds.map((id) => allItems.find((i) => i.id === id)).filter(Boolean);
         if (resolved.length) {
             // Route state intentionally initializes an editable selection after wardrobe data resolves.
             // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -210,7 +214,7 @@ export default function TryOnPage() {
     const applyOutfit = (outfit) => {
         // Select the items from this outfit that still exist in the wardrobe.
         const resolved = outfit.itemIds
-            .map((id) => items.find((it) => it.id === id))
+            .map((id) => allItems.find((it) => it.id === id))
             .filter(Boolean);
         setSelectedItems(resolved);
         if (resolved.length < outfit.itemIds.length) {
