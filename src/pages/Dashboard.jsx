@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useExperience } from '../experience/ExperienceContext';
 import JohnSignature from '../components/common/JohnSignature';
 import { getUserFirstName } from '../utils/userIdentity';
+import { useWardrobeSnapshotHistory } from '../hooks/useWardrobeSnapshotHistory';
 
 export default function Dashboard() {
     const { currentUser } = useAuth();
@@ -25,6 +26,8 @@ export default function Dashboard() {
     const dailyContext = useDailyContext();
     const [searchParams, setSearchParams] = useSearchParams();
     const experience = useExperience();
+    // Invisible: monthly wardrobe snapshot for the look history.
+    useWardrobeSnapshotHistory();
 
     // Feedback after returning from the Google Calendar OAuth flow.
     useEffect(() => {

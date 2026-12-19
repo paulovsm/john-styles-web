@@ -3,6 +3,7 @@ import { useUserProfile } from '../hooks/useUserProfile';
 import { useAuth } from './AuthContext';
 import { firestoreService } from '../services/storage/firestoreService';
 import { storageService } from '../services/storage/hybridStorageService';
+import { syncProfile } from '../services/storage/lookHistoryService';
 
 const UserProfileContext = createContext();
 
@@ -56,6 +57,13 @@ export function UserProfileProvider({ children }) {
     // Loading while auth is settling, or while the current user's profile hasn't
     // been loaded yet.
     const isLoadingProfile = authLoading || (!!uid && loadedUid !== uid);
+
+    // Look history: every event carries the current profile version, and each
+    // new version is recorded once as a profile_snapshot. Invisible.
+    const profileLoaded = !!uid && loadedUid === uid;
+    useEffect(() => {
+        syncProfile(profileLoaded ? profile : null);
+    }, [profileLoaded, profile]);
 
     const value = {
         profile,

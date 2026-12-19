@@ -23,7 +23,15 @@ export function useWeather() {
                         pos.coords.longitude
                     );
                     if (!active) return;
-                    setState({ status: 'ready', tempC, condition: weatherCondition(code), cold: tempC <= 15 });
+                    // Only the hemisphere leaves this callback (for the history's season);
+                    // the coordinates themselves are never kept.
+                    setState({
+                        status: 'ready',
+                        tempC,
+                        condition: weatherCondition(code),
+                        cold: tempC <= 15,
+                        hemisphere: pos.coords.latitude < 0 ? 'S' : 'N',
+                    });
                 } catch {
                     if (active) setState({ status: 'unavailable' });
                 }
