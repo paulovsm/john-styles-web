@@ -11,7 +11,7 @@
     --store-ink: 17 24 39;         /* #111827 text and primary action */
     --store-muted: 75 85 99;       /* #4B5563 — 6.2:1 on canvas, 7.6:1 on surface */
     --store-line: 201 203 208;     /* #C9CBD0 hairlines */
-    --store-control: 107 114 128;  /* #6B7280 — 3.9:1 control borders on surface */
+    --store-control: 107 114 128;  /* #6B7280 — 4.8:1 control borders on surface */
     --store-alert: 153 27 27;      /* #991B1B — text-only status, never decoration */
     --st-header-h: 56px;
     --st-gutter: 16px;

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import ProductCard from '../../components/store/ProductCard';
 import FabricGuide from '../../components/store/FabricGuide';
 import StoreFaq from '../../components/store/StoreFaq';
@@ -17,7 +17,15 @@ import { useStoreProducts } from '../../storefront/useCatalog';
  */
 export default function StoreHomePage() {
     const catalog = useStoreProducts();
+    const { hash } = useLocation();
     const products = catalog.status === 'ready' ? catalog.data : [];
+
+    // Sections such as #semana only exist once the catalog arrives, so a deep
+    // link (e.g. "Montar a semana" on a product page) scrolls after that.
+    useEffect(() => {
+        if (catalog.status !== 'ready' || !hash) return;
+        document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+    }, [catalog.status, hash]);
     const purchasable = products.filter((product) => product.available);
 
     useDocumentMeta({ ...storeHomeMeta(products), language: 'pt-BR', author: 'Fleek Authority' });

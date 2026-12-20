@@ -79,7 +79,7 @@ converter **com três produtos e estoque baixo**:
 5. **Recomendador por altura/peso sem tabela de medidas real é chute.** A API
    não entrega tabela de medidas estruturada. Um recomendador com tabela
    inventada gera troca e devolução. **Mudança:** o recomendador lê uma tabela
-   de configuração (`src/features/store/sizeGuide.js`) que **precisa ser
+   de configuração (`src/storefront/sizeGuide.js`) que **precisa ser
    validada com a tabela oficial da Fleek antes de produção**; a sugestão
    aparece como "sugestão", com o motivo e o que fazer entre dois tamanhos.
    Se a tabela de um produto não existir, o recomendador não aparece.
@@ -237,7 +237,7 @@ Ordem do DOM (= ordem visual no mobile):
 
 ```
 Navegador (rotas lazy /loja, /loja/:handle)
-  └─ src/features/store/storeApi.js  ── fetch ──▶  /api/store?op=…   (mesma origem)
+  └─ src/storefront/storeApi.js  ── fetch ──▶  /api/store?op=…   (mesma origem)
                                                        │
                                            api/store.js (lista fechada de operações,
                                            validação, cache, normalização)
@@ -297,9 +297,9 @@ Regras:
 
 ### 5.3 Carrinho persistido
 
-- `localStorage['fleek-store-cart']` guarda **apenas o id do carrinho** (e um
-  instantâneo da última resposta para pintar a sacola sem piscar, sempre
-  revalidado ao abrir).
+- `localStorage['fleek-store-cart']` guarda **apenas o id do carrinho**. Tudo
+  o que a sacola mostra (preço, quantidade, disponibilidade) vem da API,
+  relida ao abrir a loja e de novo antes do checkout.
 - Primeira adição cria o carrinho (`cart-create`) e adiciona a linha.
 - Se o carrinho expirou/foi finalizado (404 da API), o id é descartado e um
   novo carrinho é criado na próxima adição — o cliente vê a sacola vazia com
@@ -393,4 +393,77 @@ Regras:
 
 ## Desvios da implementação
 
-_Preenchido durante a Fase 2._
+O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
+20/12/2026 estão em `src/storefront/__fixtures__/storefront.js`).
+
+1. **Sacola, frete e checkout vão direto do navegador para a Storefront API;
+   só o catálogo passa por `/api/store`.** A API responde
+   `Access-Control-Allow-Origin: *` e limita **120 requisições por janela, por
+   endereço** (`x-ratelimit-limit: 120`). Pelo proxy, todos os compradores
+   dividiriam o limite do IP do servidor. A §5.2 previa proxy para tudo; o
+   proxy ficou só de leitura (cache, SSR, stale-if-error) e o limite em
+   memória deixou de ser necessário — não há escrita passando por nós.
+
+2. **A API aceita no carrinho variante esgotada e quantidade acima do
+   estoque** (devolve a linha com `availability.status` =
+   `out_of_stock` / `insufficient_stock`). Consequências: a página de produto
+   bloqueia tamanho esgotado e não adiciona além do estoque real menos o que
+   já está na sacola; a sacola desabilita "+" no limite, marca a linha com
+   problema e **não abre o checkout** enquanto houver linha bloqueada; antes
+   de abrir o checkout a sacola é revalidada na API.
+
+3. **Frete é cotado por variante (`variant_id` + `quantity`), não por
+   carrinho** (`/carts/{id}/shipping-options` não existe; vários itens no
+   corpo são recusados). Somar cotações de itens daria um valor falso. Por
+   isso a calculadora fica na página do produto; a sacola diz "Frete
+   calculado no checkout, antes do pagamento".
+
+4. **Cores sem nenhum estoque são escondidas.** A API lista Branco (3
+   peças), Verde Escuro (polo) e Azul Royal (modal) com estoque zero em todos
+   os tamanhos. Mostrar essas cores leva a beco sem saída; elas reaparecem
+   sozinhas quando houver estoque. Tamanhos esgotados de uma cor disponível
+   continuam visíveis (riscados), porque saber que o tamanho existe é
+   informação.
+
+5. **Fotos:** todas as imagens são PNG 550 × 700 com fundo transparente
+   (recorte de modelo). O quadro é 11:14 com `object-fit: contain` sobre
+   superfície branca — uniforme e sem cortar a peça. O CDN da Nuvemshop
+   entrega WebP redimensionado trocando o sufixo do arquivo (`-320-0.webp`,
+   `-480-0.webp`, verificado): a vitrine baixa ~20 KB por foto em vez de
+   ~160 KB do PNG.
+
+6. **Descrição:** o HTML da Nuvemshop vem com marcação colada do Word. A
+   loja não injeta HTML de terceiros (`dangerouslySetInnerHTML`): converte em
+   parágrafos de texto, separa "Composição:" (usada no comparativo) e remove
+   "Código do produto / Ref".
+
+7. **Produto acessível por handle:** `GET /products/{handle}` funciona, então
+   a URL da loja usa o mesmo slug da Nuvemshop (`/loja/<handle>`), o que
+   facilita redirecionar as URLs antigas no lançamento.
+
+8. **Botões da loja** usam classes próprias (`.st-btn`, raio 4 px, conforme
+   `DESIGN.md` §4.6) em vez de `components/common/Button` (pill, dívida
+   conhecida). Convergir os dois quando o `Button` adotar o raio do sistema.
+
+9. **Primeira pintura espera o Firebase Auth.** As rotas da loja ficam dentro
+   do `AuthProvider` do `App.jsx`, que só renderiza filhos depois do primeiro
+   `onAuthStateChanged` — o mesmo custo que a landing já paga. Não mudei o
+   `App` para não alterar comportamento existente. Próximo passo de
+   performance: montar a loja fora dos providers do app.
+
+10. **`/loja#semana` e outras âncoras** só existem depois que o catálogo
+    chega; a página rola até a âncora quando os dados carregam.
+
+### Pendências de conteúdo e catálogo (sem código)
+
+- **Tabela de medidas oficial** para substituir a provisória em
+  `src/storefront/sizeGuide.js` — bloqueio para produção.
+- **Validar com a Fleek** os textos de política (`STORE_FAQ`,
+  `TRUST_POINTS` em `src/storefront/config.js`): prazo de troca, cuidados de
+  lavagem, formas de pagamento.
+- **Fotos na Nuvemshop:** a Camiseta Algodão Egípcio tem uma foto por cor
+  (sem costas/detalhe); a polo tem uma foto de detalhe na cor Verde Escuro,
+  que está sem estoque e aparece na galeria como foto neutra. Reordenar e
+  completar as fotos no painel resolve sem código.
+- Os `alt` das imagens vêm vazios da API; a loja gera um texto a partir do
+  nome e da cor. Preencher o alt no painel melhora SEO de imagem.
