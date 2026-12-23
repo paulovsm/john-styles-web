@@ -7,6 +7,7 @@ import StoreLayout from './StoreLayout';
 import StoreHomePage from './StoreHomePage';
 import StoreProductPage from './StoreProductPage';
 import { normalizeProduct } from '../../storefront/catalog';
+import { STORE_ROBOTS } from '../../storefront/seo';
 import { clearCatalogCache } from '../../storefront/storeApi';
 import { rawEgyptian, rawModal, rawPolo } from '../../storefront/__fixtures__/storefront';
 
@@ -76,7 +77,7 @@ afterEach(() => {
 });
 
 describe('/loja', () => {
-    it('shows the three pieces with real prices, a single h1 and noindex', async () => {
+    it('shows the three pieces with real prices, a single h1 and the robots policy of the launch flag', async () => {
         installFetch();
         renderStore('/loja');
         expect(await screen.findByRole('heading', { level: 3, name: 'Camiseta Algodão Egípcio' })).toBeInTheDocument();
@@ -87,7 +88,7 @@ describe('/loja', () => {
         expect(screen.getByText('R$ 249,99')).toBeInTheDocument();
         // Colors without stock (white, royal, green) are not advertised.
         expect(screen.queryByText('Branco')).not.toBeInTheDocument();
-        expect(document.head.querySelector('meta[name="robots"]').getAttribute('content')).toBe('noindex, nofollow');
+        expect(document.head.querySelector('meta[name="robots"]').getAttribute('content')).toBe(STORE_ROBOTS);
     });
 
     it('shows an honest error with no prices when the catalog is down, and retries', async () => {
