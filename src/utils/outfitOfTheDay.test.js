@@ -98,6 +98,12 @@ describe('pickOutfitOfTheDay', () => {
         it('todayKey uses the local calendar date', () => {
             expect(todayKey(new Date(2026, 11, 18, 23, 30))).toBe('2026-12-18');
             expect(todayKey(new Date(2026, 0, 5, 0, 5))).toBe('2026-01-05');
+            // Independent of the runner's timezone: a Friday 23:30 in Brazil is
+            // already Saturday in UTC, and the key must stay on the local Friday.
+            const fridayNight = new Date(2026, 11, 18, 23, 30);
+            fridayNight.toISOString = () => '2026-12-19T02:30:00.000Z';
+            expect(todayKey(fridayNight)).toBe('2026-12-18');
+            expect(isWeekdaySeed(todayKey(fridayNight))).toBe(true);
         });
 
         it('never picks shorts, joggers, leggings or tank tops on a weekday, even when the seed would', () => {
@@ -295,6 +301,23 @@ describe('pickOutfitOfTheDay', () => {
         it('an explicit workContext still wins over the occasion', () => {
             const outfit = ids(pickOutfitOfTheDay(wardrobe, weekday, { occasion: 'esporte', workContext: true }));
             expect(outfit[0]).toBe('trousers');
+        });
+
+        it('"dia a dia" (no events / classifier fallback) keeps the daily rotation', () => {
+            const casual = [
+                { id: 'tee', type: 'tshirt', category: 'tops', occasions: ['dia a dia'] },
+                { id: 'polo', type: 'polo', category: 'tops' },
+                { id: 'jeans', type: 'jeans', category: 'bottoms' },
+                { id: 'chinos', type: 'chinos', category: 'bottoms' },
+                { id: 'sneakers', type: 'sneakers', category: 'shoes' },
+                { id: 'loafers', type: 'loafers', category: 'shoes' },
+            ];
+            for (const seed of days) {
+                expect(pickOutfitOfTheDay(casual, seed, { occasion: 'dia a dia' }))
+                    .toEqual(pickOutfitOfTheDay(casual, seed));
+            }
+            const looks = new Set(days.map((seed) => ids(pickOutfitOfTheDay(casual, seed, { occasion: 'dia a dia' })).join()));
+            expect(looks.size).toBeGreaterThan(1);
         });
 
         it('no occasion (calendar not connected) keeps the previous behavior', () => {

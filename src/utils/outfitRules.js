@@ -75,11 +75,18 @@ export function isBrightColor(color) {
     return BRIGHT_COLORS.has(key) || BRIGHT_COLORS.has(words[0]);
 }
 
-/** Two color names match when they are equal or share their first word ("azul" ~ "azul claro"). */
+/**
+ * Two color names match when they are equal, or share their first word and
+ * their color family ("azul" ~ "azul claro"). The family check keeps distinct
+ * colors that start with the same word apart: "azul marinho" (navy, a
+ * neutral) is its own option in the onboarding and doesn't match "azul".
+ */
 export function sameColorName(a, b) {
     const x = norm(a);
     const y = norm(b);
-    return Boolean(x && y) && (x === y || x.split(' ')[0] === y.split(' ')[0]);
+    if (!x || !y) return false;
+    if (x === y) return true;
+    return x.split(' ')[0] === y.split(' ')[0] && colorFamily(x) === colorFamily(y);
 }
 
 // --- Profile (onboarding) --------------------------------------------------
@@ -190,7 +197,6 @@ const FORMAL_EVENT_TYPES = ['suit', 'tuxedo', 'dress', 'shirt', 'trousers', 'dre
 const OCCASION_BOOSTED_TYPES = {
     trabalho: ['shirt', 'polo', 'blouse', 'trousers', 'chinos', 'skirt', 'loafers', 'dress_shoes', 'blazer'],
     'casual executivo': ['shirt', 'polo', 'chinos', 'trousers', 'loafers', 'blazer'],
-    'dia a dia': ['tshirt', 'jeans', 'sneakers'],
     festa: ['shirt', 'blouse', 'dress', 'jumpsuit', 'heels', 'loafers', 'boots'],
     esporte: ['tshirt', 'tank_top', 'shorts', 'joggers', 'leggings', 'sneakers', 'hoodie'],
     encontro: ['shirt', 'blouse', 'dress', 'jeans', 'loafers', 'boots', 'heels'],
@@ -226,9 +232,15 @@ export function occasionAllows(occasion) {
     return (item) => !excluded.includes(itemType(item));
 }
 
+// "dia a dia" is what api/calendar-today.js answers when the day has no events
+// or the classifier fails, so it carries no signal: scoring it would pin every
+// uneventful day to the same pieces (t-shirt + jeans + sneakers, or whatever
+// is tagged "dia a dia") and stop the daily rotation.
+const NEUTRAL_OCCASIONS = new Set(['dia a dia']);
+
 export function occasionScore(item, occasion) {
     const key = normalizeOccasion(occasion);
-    if (!key) return 0;
+    if (!key || NEUTRAL_OCCASIONS.has(key)) return 0;
     let score = 0;
     if ((OCCASION_BOOSTED_TYPES[key] || []).includes(itemType(item))) score += OCCASION_WEIGHTS.type;
     if (list(item?.occasions).some((tag) => norm(tag) === key)) score += OCCASION_WEIGHTS.tagged;

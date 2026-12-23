@@ -76,6 +76,12 @@ describe('profileAllows (dislikes)', () => {
         // A sentence is not read as a garment type.
         expect(allows(['não gosto de calça muito larga'], { type: 'casual_pants' })).toBe(true);
     });
+
+    it('keeps navy apart from blue for a free-text color dislike', () => {
+        expect(allows(['azul'], { colors: ['Azul marinho'] })).toBe(true);
+        expect(allows(['azul'], { colors: ['Azul claro'] })).toBe(false);
+        expect(allows(['Azul marinho'], { colors: ['Azul'] })).toBe(true);
+    });
 });
 
 describe('profileScore (likes)', () => {
@@ -83,6 +89,15 @@ describe('profileScore (likes)', () => {
         const profile = { favoriteColors: ['Azul'] };
         expect(profileScore({ colors: ['azul claro'] }, profile)).toBe(PROFILE_WEIGHTS.favoriteColor);
         expect(profileScore({ colors: ['Preto'] }, profile)).toBe(0);
+    });
+
+    it('treats "Azul" and "Azul marinho" (separate onboarding options) as different colors', () => {
+        expect(profileScore({ colors: ['Azul marinho'] }, { favoriteColors: ['Azul'] })).toBe(0);
+        expect(profileScore({ colors: ['Azul'] }, { favoriteColors: ['Azul marinho'] })).toBe(0);
+        expect(profileScore({ colors: ['azul marinho'] }, { favoriteColors: ['Azul marinho'] }))
+            .toBe(PROFILE_WEIGHTS.favoriteColor);
+        expect(profileScore({ colors: ['Rosa claro'] }, { favoriteColors: ['Rosa'] }))
+            .toBe(PROFILE_WEIGHTS.favoriteColor);
     });
 
     it('boosts items that express an archetype', () => {
@@ -125,6 +140,11 @@ describe('occasion rules', () => {
         expect(occasionScore({ type: 'shirt', occasions: ['trabalho'] }, 'trabalho'))
             .toBe(OCCASION_WEIGHTS.type + OCCASION_WEIGHTS.tagged);
         expect(occasionScore({ type: 'shirt' }, undefined)).toBe(0);
+    });
+
+    it('does not score "dia a dia", the calendar default for days without events', () => {
+        expect(occasionScore({ type: 'tshirt' }, 'dia a dia')).toBe(0);
+        expect(occasionScore({ type: 'sneakers', occasions: ['dia a dia'] }, 'Dia a dia')).toBe(0);
     });
 });
 
