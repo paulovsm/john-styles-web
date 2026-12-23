@@ -27,6 +27,11 @@ const BlogPage = lazy(() => import('./pages/BlogPage'));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage'));
 const AdminBlogPage = lazy(() => import('./pages/AdminBlogPage'));
 const UniversalSubscriptionPage = lazy(() => import('./pages/UniversalSubscriptionPage'));
+// Headless store prototype (docs/loja-headless-prototipo.md). Public: no
+// ProtectedRoute — a visitor without an account browses and buys.
+const StoreLayout = lazy(() => import('./pages/store/StoreLayout'));
+const StoreHomePage = lazy(() => import('./pages/store/StoreHomePage'));
+const StoreProductPage = lazy(() => import('./pages/store/StoreProductPage'));
 
 const experience = getCurrentExperience();
 
@@ -75,6 +80,14 @@ const router = createBrowserRouter([
     {
         path: '/blog/:slug',
         element: withSuspense(<BlogPostPage />),
+    },
+    {
+        path: '/loja',
+        element: withSuspense(<StoreLayout />),
+        children: [
+            { index: true, element: withSuspense(<StoreHomePage />) },
+            { path: ':handle', element: withSuspense(<StoreProductPage />) },
+        ],
     },
     {
         path: '/admin/blog',

@@ -21,6 +21,14 @@
             "destination": "/api/sitemap"
         },
         {
+            "source": "/loja",
+            "destination": "/api/store-page"
+        },
+        {
+            "source": "/loja/:handle",
+            "destination": "/api/store-page?handle=:handle"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }
