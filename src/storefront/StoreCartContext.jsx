@@ -133,8 +133,11 @@ export function StoreCartProvider({ children, api: apiOverride }) {
         setBusy(true);
         setError('');
         setNotice('');
+        // Last cart the API answered. If a later line fails, the earlier ones are
+        // already in the Nuvemshop cart: show them instead of a stale bag that
+        // invites adding them again.
+        let next = null;
         try {
-            let next = null;
             for (const item of items) {
                 try {
                     next = await api.addLineItem(await ensureCart(), item);
@@ -149,6 +152,7 @@ export function StoreCartProvider({ children, api: apiOverride }) {
             setIsOpen(true);
             return true;
         } catch (err) {
+            if (next) adopt(next);
             setError(friendlyCartError(err));
             setAnnouncement(friendlyCartError(err));
             return false;

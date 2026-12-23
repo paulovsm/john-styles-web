@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Add, DeleteOutline, Remove } from '@mui/icons-material';
 import StoreSheet from './StoreSheet';
@@ -90,6 +90,19 @@ export default function CartDrawer() {
     const lines = cart?.lines || [];
     const blockers = cartBlockers(cart);
     const ready = canCheckout(cart);
+
+    // Back from the Nuvemshop checkout, the browser may restore this page from
+    // the back/forward cache with "Abrindo checkout…" still disabled. Re-enable
+    // it and revalidate the cart (it may have become an order meanwhile).
+    useEffect(() => {
+        const onPageShow = (event) => {
+            if (!event.persisted) return;
+            setLeaving(false);
+            refresh();
+        };
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, [refresh]);
 
     const goToCheckout = async () => {
         setLeaving(true);

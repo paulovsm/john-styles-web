@@ -75,7 +75,9 @@ export function injectHead(html, meta, origin) {
         .replace(/<meta\s+property="og:[^"]+"[^>]*>\s*/gi, '')
         .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
         .replace(/<script\s+id="page-structured-data"[^>]*>[\s\S]*?<\/script>\s*/i, '');
-    return stripped.replace('</head>', `  ${tags}\n</head>`);
+    // Function replacer: a string replacement would expand `$&`, `$'` and `` $` ``
+    // found in catalog text (e.g. "R$'" in a description) into pieces of the page.
+    return stripped.replace('</head>', () => `  ${tags}\n</head>`);
 }
 
 function genericStoreMeta(path, origin) {

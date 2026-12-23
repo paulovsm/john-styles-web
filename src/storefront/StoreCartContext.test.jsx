@@ -84,6 +84,29 @@ describe('StoreCartProvider', () => {
         expect(readStoredCartId()).toBe('cart_fresh');
     });
 
+    it('shows the lines already added when a later line of a multi-item add fails', async () => {
+        const api = {
+            createCart: vi.fn(async () => cart('cart_new')),
+            addLineItem: vi.fn()
+                .mockResolvedValueOnce(cart('cart_new', [line({ quantity: 2 })]))
+                .mockRejectedValueOnce(new StoreError('STORE_UNAVAILABLE', 'down', 503)),
+            getCart: vi.fn(),
+        };
+        renderWith(api);
+        let ok;
+        await act(async () => {
+            ok = await handle.addItems([
+                { productId: 1, variantId: 2, quantity: 2 },
+                { productId: 3, variantId: 4, quantity: 1 },
+            ]);
+        });
+        expect(ok).toBe(false);
+        expect(handle.error).toMatch(/não respondeu/);
+        // The first line is in the Nuvemshop cart: the bag must say so, not stay empty.
+        expect(handle.count).toBe(2);
+        expect(readStoredCartId()).toBe('cart_new');
+    });
+
     it('shows an honest error when the store is down', async () => {
         const api = {
             createCart: vi.fn(async () => { throw new StoreError('STORE_UNAVAILABLE', 'down', 503); }),

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     FRESH_MS,
@@ -160,6 +162,29 @@ describe('injectHead (server-rendered store head)', () => {
         expect(product.offers.every((offer) => offer.price === '139.90' && offer.priceCurrency === 'BRL')).toBe(true);
         // Colors with no stock at all are not offered.
         expect(product.offers.some((offer) => offer.name.startsWith('Azul Royal'))).toBe(false);
+    });
+
+    it('keeps dollar replacement patterns ($&, $\' and $`) in catalog text literal', () => {
+        const product = normalizeProduct({ ...rawModal, seo_description: "Por R$ 139 $& mais R$'99 e $` fim" });
+        const html = injectHead(template, productPageMeta(product, 'https://fleekauthority.com'), 'https://fleekauthority.com');
+        expect(html.match(/<\/head>/g)).toHaveLength(1);
+        expect(html.match(/<body>/g)).toHaveLength(1);
+        const json = JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+        const node = json['@graph'].find((entry) => entry['@type'] === 'Product');
+        expect(node.description).toBe("Por R$ 139 $& mais R$'99 e $` fim");
+        expect(html).toContain('content="Por R$ 139 $&amp; mais R$&#039;99 e $` fim"');
+    });
+
+    it('replaces the tags of the real index.html exactly once', () => {
+        const real = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+        const html = injectHead(real, productPageMeta(normalizeProduct(rawModal), 'https://fleekauthority.com'), 'https://fleekauthority.com');
+        for (const pattern of [/<title>/g, /name="description"/g, /name="robots"/g, /rel="canonical"/g, /property="og:title"/g,
+            /property="og:url"/g, /name="twitter:title"/g, /id="page-structured-data"/g, /<\/head>/g]) {
+            expect(html.match(pattern), String(pattern)).toHaveLength(1);
+        }
+        expect(html).toContain('content="noindex, nofollow"');
+        expect(html).not.toContain('Transforme seu estilo com John Styles</title>');
+        JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     });
 
     it('escapes values and keeps the script tag from being closed early', () => {
