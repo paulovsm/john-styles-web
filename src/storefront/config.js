@@ -9,10 +9,10 @@
  * (client meta and the server-rendered head) and the sitemap leaves the store
  * out. Flipping it is a launch decision, not a code change elsewhere.
  */
-export const STORE_INDEXABLE = false;
+export const STORE_INDEXABLE = true;
 
 export const STORE_PATH = '/loja';
-export const STORE_CONTACT_EMAIL = 'fleekauthority@gmail.com';
+export const STORE_CONTACT_EMAIL = 'contato@fleekauthority.com';
 export const STORE_NAME = 'Fleek Authority';
 
 /** Known products, in showcase order. Products published later still appear, after these. */
@@ -99,7 +99,7 @@ export const FABRIC_GUIDE = Object.freeze([
 /** Short trust strip under the showcase; details live in the FAQ. */
 export const TRUST_POINTS = Object.freeze([
     { id: 'exchange', title: 'Troca em 7 dias', text: 'Não serviu? Você tem 7 dias após receber para trocar ou devolver.' },
-    { id: 'payment', title: 'Pix ou cartão', text: 'Pagamento no checkout seguro da Nuvemshop.' },
+    { id: 'payment', title: 'Pix, cartão ou boleto', text: 'Pagamento no checkout seguro da Nuvemshop.' },
     { id: 'shipping', title: 'Frete pelo CEP', text: 'Calcule prazo e valor antes de finalizar.' },
 ]);
 
@@ -116,7 +116,7 @@ export const STORE_FAQ = Object.freeze([
     {
         id: 'pagamento',
         question: 'Quais formas de pagamento são aceitas?',
-        answer: 'Pix e cartão de crédito, no checkout da Nuvemshop. As condições de parcelamento aparecem no próprio checkout, antes de você confirmar.',
+        answer: 'Pix, cartão de crédito e boleto, no checkout da Nuvemshop. As condições de parcelamento aparecem no próprio checkout, antes de você confirmar.',
     },
     {
         id: 'prazo',

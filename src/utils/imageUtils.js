@@ -1,4 +1,4 @@
-import { flattenBackdrop } from './backgroundFlatten';
+import { CATALOGUE_BACKGROUND, flattenBackdrop } from './backgroundFlatten';
 
 /**
  * Ensures an image reference is a base64 data URL.
@@ -168,7 +168,7 @@ const canvasToFile = async (canvas, name, mimeType, quality) => {
  * @param {string} [background] any canvas-accepted colour
  * @returns {Promise<File>} JPEG with an opaque background
  */
-export const flattenOnBackground = async (file, background = '#ffffff') => {
+export const flattenOnBackground = async (file, background = CATALOGUE_BACKGROUND) => {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const canvas = document.createElement('canvas');
     canvas.width = bitmap.width;

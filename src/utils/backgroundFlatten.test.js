@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flattenBackdrop } from './backgroundFlatten';
+import { CATALOGUE_BACKGROUND, flattenBackdrop } from './backgroundFlatten';
 
 /** Builds ImageData-shaped input from a grid of [r,g,b] triples. */
 const imageFrom = (rows) => {
@@ -18,6 +18,8 @@ const pixel = (image, x, y) => {
     return [image.data[p], image.data[p + 1], image.data[p + 2]];
 };
 
+// Derived from the hex so the fill and the exported colour cannot drift apart.
+const BACKDROP = CATALOGUE_BACKGROUND.match(/[0-9a-f]{2}/gi).map((c) => parseInt(c, 16));
 const W = [250, 250, 250];
 const DARK = [30, 30, 40];
 
@@ -33,8 +35,8 @@ describe('flattenBackdrop', () => {
         const result = flattenBackdrop(image);
 
         expect(result.applied).toBe(true);
-        expect(pixel(image, 0, 0)).toEqual([255, 255, 255]);
-        expect(pixel(image, 2, 2)).toEqual([255, 255, 255]);
+        expect(pixel(image, 0, 0)).toEqual(BACKDROP);
+        expect(pixel(image, 2, 2)).toEqual(BACKDROP);
     });
 
     it('stops at a dark garment instead of painting over it', () => {
@@ -49,7 +51,7 @@ describe('flattenBackdrop', () => {
 
         expect(pixel(image, 1, 1)).toEqual(DARK);
         expect(pixel(image, 2, 2)).toEqual(DARK);
-        expect(pixel(image, 0, 0)).toEqual([255, 255, 255]);
+        expect(pixel(image, 0, 0)).toEqual(BACKDROP);
     });
 
     it('leaves a garment that never touches the border alone', () => {

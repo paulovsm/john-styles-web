@@ -168,7 +168,7 @@ na ordem em que ele a faz.
    *"E depois que chegar?"*
 
 8. **FAQ.** Troca, prazo, pagamento, tamanho, lavagem, contato
-   (fleekauthority@gmail.com). `<details>` nativo — acessível e sem JS.
+   (contato@fleekauthority.com). `<details>` nativo — acessível e sem JS.
    *Objeções restantes.*
 
 9. **Rodapé.** Contato, link para o app, política de privacidade, CNPJ/razão

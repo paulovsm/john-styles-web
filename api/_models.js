@@ -5,5 +5,5 @@
 export const MODELS = {
     text: 'gemini-3.6-flash',
     vision: 'gemini-3.6-flash',
-    image: 'gemini-3.1-flash-image',
+    image: 'gemini-nano-banana-3',
 };
