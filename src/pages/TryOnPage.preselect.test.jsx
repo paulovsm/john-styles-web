@@ -27,6 +27,8 @@ vi.mock('../services/api/geminiService', () => ({ geminiService: { generateImage
 vi.mock('../services/storage/firestoreService', () => ({
     firestoreService: { getOutfits: () => Promise.resolve(h.outfits) },
 }));
+// The page records invisible history events; keep Firebase out of this test.
+vi.mock('../services/storage/lookHistoryService', () => ({ recordTryOnEvent: () => null }));
 vi.mock('../utils/imageUtils', async () => {
     const actual = await vi.importActual('../utils/imageUtils');
     return { ...actual, getWardrobeThumbnailUrl: () => '' };
