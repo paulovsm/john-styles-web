@@ -102,6 +102,55 @@ describe('/loja', () => {
         expect(await screen.findByRole('heading', { level: 3, name: 'Camiseta Tech Modal' })).toBeInTheDocument();
     });
 
+    it('keeps 5 pieces as the default week and offers 1 piece first, unselected', async () => {
+        installFetch();
+        renderStore('/loja');
+        // The fieldset and its button row both carry the name: take the inner row.
+        const group = (await screen.findAllByRole('group', { name: 'Peças' })).at(-1);
+        const choices = within(group).getAllByRole('button');
+        expect(choices.map((button) => button.textContent)).toEqual(['1 · só uma peça', '3 · lavando no meio', '5 · uma por dia']);
+        expect(choices[0]).toHaveAttribute('aria-pressed', 'false');
+        expect(choices[2]).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.queryAllByRole('group', { name: 'Qual peça' })).toHaveLength(0);
+    });
+
+    it('buys a single chosen piece from real stock in the chosen size', async () => {
+        const calls = installFetch();
+        renderStore('/loja');
+        await userEvent.click(await screen.findByRole('button', { name: '1 · só uma peça' }));
+        const sizes = screen.getAllByRole('group', { name: 'Seu tamanho' }).at(-1);
+        const pieces = screen.getAllByRole('group', { name: 'Qual peça' }).at(-1);
+
+        // M: the polo has black and navy in stock; the slot offers only its colors.
+        await userEvent.click(within(sizes).getByRole('button', { name: 'M' }));
+        await userEvent.click(within(pieces).getByRole('button', { name: 'Polo Pima' }));
+        const color = screen.getByRole('combobox', { name: 'Cor' });
+        expect(within(color).getAllByRole('option').map((option) => option.textContent)).toEqual(['Azul Marinho', 'Preto']);
+        expect(screen.getByText('R$ 249,99', { selector: 'strong' })).toBeInTheDocument();
+
+        // P: only the egyptian has stock, so the others are disabled and the pick moves to it.
+        await userEvent.click(within(sizes).getByRole('button', { name: 'P' }));
+        expect(within(pieces).getByRole('button', { name: /^Polo Pima\s*\(sem estoque em P\)$/ })).toBeDisabled();
+        expect(within(pieces).getByRole('button', { name: /^Tech Modal\s*\(sem estoque em P\)$/ })).toBeDisabled();
+        expect(within(pieces).getByRole('button', { name: 'Algodão Egípcio' })).toHaveAttribute('aria-pressed', 'true');
+
+        await userEvent.click(screen.getByRole('button', { name: 'Adicionar a peça à sacola' }));
+        await screen.findByRole('dialog', { name: 'Sacola' });
+        const egyptianBlackP = products[0].variants.find((variant) => variant.color === 'Preto' && variant.size === 'P');
+        const adds = calls.filter((call) => call.url.endsWith('/line-items'));
+        expect(adds).toHaveLength(1);
+        expect(adds[0].body).toEqual({ product_id: 212447909, variant_id: egyptianBlackP.id, quantity: 1 });
+    });
+
+    it('leaves fabric composition out of the home page', async () => {
+        installFetch();
+        renderStore('/loja');
+        await screen.findByRole('heading', { level: 3, name: 'Camiseta Tech Modal' });
+        // No fiber percentages anywhere on the home ("com elastano" in a use line is fine).
+        expect(document.body.textContent).not.toMatch(/\d+\s*%\s*(algodão|modal|elastano|pima)/i);
+        expect(screen.queryByText(/Composição/)).not.toBeInTheDocument();
+    });
+
     it('opens an empty bag with a way back to the pieces', async () => {
         installFetch();
         renderStore('/loja');
@@ -163,6 +212,18 @@ describe('/loja/:handle', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Escolher azul marinho M' }));
         expect(screen.getByRole('button', { name: 'Azul Marinho' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByRole('button', { name: 'M' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it.each([
+        [0, '100% algodão egípcio de fibra longa'],
+        [1, '91% modal, 9% elastano'],
+        [2, '97% algodão Pima, 3% elastano'],
+    ])('shows the catalog composition in the same label/value layout (product %i)', async (index, composition) => {
+        installFetch();
+        renderStore(`/loja/${products[index].handle}`);
+        await screen.findByRole('heading', { level: 1 });
+        const row = screen.getByText('Composição', { selector: 'dt' }).closest('div');
+        expect(within(row).getByText(composition, { selector: 'dd' })).toBeInTheDocument();
     });
 
     it('shows a not-found page for an unknown handle', async () => {

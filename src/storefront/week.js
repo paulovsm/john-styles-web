@@ -80,6 +80,28 @@ export function buildWeek(products, size, pieces = 5) {
     return { days, filled: days.filter((day) => day.option).length };
 }
 
+/** Products with at least one purchasable variant in a size. */
+export function productsForSize(products, size) {
+    const ids = new Set(optionsForSize(products, size).map((option) => option.product.id));
+    return products.filter((product) => ids.has(product.id));
+}
+
+/**
+ * "Só uma peça": a one-slot plan for a chosen product, in the same shape as
+ * buildWeek so the rest of the flow (swap, lines, total) is shared. Picks
+ * the first color of the usual rotation that is in stock, then any color.
+ * When the product has nothing in the size, the slot is empty, never faked.
+ *
+ * @returns {{days: Array<{day:string, option:object|null, substituted:boolean}>, filled:number}}
+ */
+export function buildSingle(products, size, productId) {
+    const options = optionsForSize(products, size).filter((option) => option.product.id === productId);
+    const option = COLOR_ROTATION.map((color) => options.find((entry) => entry.variant.color === color)).find(Boolean)
+        || options[0]
+        || null;
+    return { days: [{ day: 'Peça', option, substituted: false }], filled: option ? 1 : 0 };
+}
+
 /**
  * Replaces one day's piece, keeping the plan within stock. Returns the new
  * days array, or the same array when the choice is not in stock anymore.

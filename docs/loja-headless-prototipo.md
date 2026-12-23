@@ -434,7 +434,8 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
 
 6. **Descrição:** o HTML da Nuvemshop vem com marcação colada do Word. A
    loja não injeta HTML de terceiros (`dangerouslySetInnerHTML`): converte em
-   parágrafos de texto, separa "Composição:" (usada no comparativo) e remove
+   parágrafos de texto, separa "Composição:" (exibida só no detalhamento da página do produto,
+   nunca nos blocos da página inicial) e remove
    "Código do produto / Ref".
 
 7. **Produto acessível por handle:** `GET /products/{handle}` funciona, então

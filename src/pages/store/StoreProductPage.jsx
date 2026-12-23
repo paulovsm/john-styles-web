@@ -164,7 +164,12 @@ function ProductDetail({ product, related }) {
                             <h2 id="descricao-titulo" className="st-product__subtitle">Sobre a peça</h2>
                             {product.description.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                             {product.composition && (
-                                <p><strong>Composição:</strong> {product.composition}</p>
+                                <dl className="st-specs">
+                                    <div className="st-specs__row">
+                                        <dt>Composição</dt>
+                                        <dd>{product.composition}</dd>
+                                    </div>
+                                </dl>
                             )}
                         </section>
                     )}

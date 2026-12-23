@@ -64,6 +64,26 @@ export function decodeEntities(text = '') {
  * Returns { paragraphs, composition }: the "Composição:" line is lifted out
  * because it is the single most useful fact for the fabric comparison.
  */
+/**
+ * One house format for composition, whatever the editor typed:
+ * "93%algodão / 7% Elastano." → "93% algodão, 7% elastano".
+ * Percentages and fiber names are kept exactly; only spacing, separators,
+ * the trailing period and the case of "elastano" are normalized.
+ */
+export function formatComposition(value = '') {
+    return String(value)
+        .replace(/\.$/, '')
+        .split(/\s*(?:(?<!\d),|,(?!\d)|[;/+]|\s-\s|\se\s(?=\d))\s*/)
+        .map((part) => part.trim().replace(/(\d)\s*%\s*/, '$1% ').replace(/\belastano\b/i, 'elastano'))
+        .filter(Boolean)
+        .join(', ');
+}
+
+/** The editor sometimes glues two sentences ("por você.Funciona"): add the missing space. */
+function unglueSentences(line) {
+    return line.replace(/([a-zà-ÿ])([.!?])([A-ZÀ-Ý])/g, '$1$2 $3');
+}
+
 export function parseDescription(html = '') {
     const text = decodeEntities(
         String(html)
@@ -86,12 +106,12 @@ export function parseDescription(html = '') {
     for (const line of withoutReference) {
         const compositionMatch = line.match(/^composi[çc][ãa]o\s*:\s*(.+)$/i);
         if (compositionMatch) {
-            composition = compositionMatch[1].trim().replace(/\.$/, '');
+            composition = formatComposition(compositionMatch[1].trim());
             continue;
         }
         // Internal reference codes are noise for the customer.
         if (/^(c[óo]digo do produto|ref\.?\s*:)/i.test(line)) continue;
-        paragraphs.push(line);
+        paragraphs.push(unglueSentences(line));
     }
     return { paragraphs, composition };
 }

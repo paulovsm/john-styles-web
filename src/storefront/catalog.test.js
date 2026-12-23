@@ -6,6 +6,7 @@ import {
     galleryFor,
     imageSources,
     normalizeProduct,
+    formatComposition,
     parseDescription,
     purchasableColors,
     shortProductName,
@@ -129,5 +130,18 @@ describe('imageSources', () => {
 
     it('leaves unknown URLs untouched', () => {
         expect(imageSources('https://cdn/x/foto.png', 550)).toEqual({ src: 'https://cdn/x/foto.png', srcSet: '' });
+    });
+});
+
+describe('one text format for every piece', () => {
+    it('writes compositions the same way without touching the numbers', () => {
+        expect(formatComposition('93%algodão egípcio / 7 % Elastano.')).toBe('93% algodão egípcio, 7% elastano');
+        expect(formatComposition('95% Pima e 5% elastano')).toBe('95% Pima, 5% elastano');
+        expect(formatComposition('92,5% modal; 7,5% elastano')).toBe('92,5% modal, 7,5% elastano');
+    });
+
+    it('separates sentences the editor glued together', () => {
+        expect(parseDescription('<p>Trabalha por você.Funciona no escritório.</p>').paragraphs)
+            .toEqual(['Trabalha por você. Funciona no escritório.']);
     });
 });

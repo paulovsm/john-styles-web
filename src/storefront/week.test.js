@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeProduct } from './catalog';
-import { buildWeek, choicesForDay, optionsForSize, sizesInStock, swapDay, weekToLines, weekTotal } from './week';
+import {
+    buildSingle, buildWeek, choicesForDay, optionsForSize, productsForSize, sizesInStock, swapDay, weekToLines, weekTotal,
+} from './week';
 import { rawEgyptian, rawModal, rawPolo } from './__fixtures__/storefront';
 
 const products = [rawEgyptian, rawModal, rawPolo].map(normalizeProduct);
@@ -56,5 +58,38 @@ describe('swapping a day', () => {
         expect(once[0].option).toBe(polo);
         expect(twice).toBe(once);
         expect(choicesForDay(once, 1, options)).not.toContain(polo);
+    });
+});
+
+describe('a single piece', () => {
+    const EGYPTIAN = 212447909;
+    const MODAL = 234304597;
+    const POLO = 234301903;
+
+    it('lists only the products with stock in the size', () => {
+        expect(productsForSize(products, 'P').map((product) => product.id)).toEqual([EGYPTIAN]);
+        expect(productsForSize(products, 'M').map((product) => product.id)).toEqual([EGYPTIAN, MODAL, POLO]);
+    });
+
+    it('plans one unit of the chosen product, preferring black, at its real price', () => {
+        const { days, filled } = buildSingle(products, 'M', POLO);
+        expect(filled).toBe(1);
+        expect(days).toHaveLength(1);
+        expect(days[0].option.product.id).toBe(POLO);
+        expect(days[0].option.variant.color).toBe('Preto');
+        expect(weekToLines(days)).toEqual([{ productId: POLO, variantId: days[0].option.variant.id, quantity: 1 }]);
+        expect(weekTotal(days)).toBe(days[0].option.variant.price);
+    });
+
+    it('falls back to the color in stock when black is out', () => {
+        // Egyptian M: black is sold out, navy has 3.
+        expect(buildSingle(products, 'M', EGYPTIAN).days[0].option.variant.color).toBe('Azul Marinho');
+    });
+
+    it('leaves the slot empty instead of inventing stock', () => {
+        const { days, filled } = buildSingle(products, 'P', MODAL);
+        expect(filled).toBe(0);
+        expect(days[0].option).toBeNull();
+        expect(weekToLines(days)).toEqual([]);
     });
 });
