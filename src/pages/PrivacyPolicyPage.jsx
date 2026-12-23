@@ -39,11 +39,13 @@ export default function PrivacyPolicyPage() {
                             para sugerir um look adequado. Usamos o escopo somente-leitura
                             (<code>calendar.readonly</code>) e não modificamos sua agenda.</li>
                         <li><strong>Histórico de looks e peças</strong>: registramos os looks sugeridos, provados e
-                            salvos, a entrada, a edição e a remoção de peças do guarda-roupa, e mudanças nas suas
-                            preferências de estilo, junto de um contexto resumido do dia (data, fuso horário,
-                            temperatura, condição do tempo e, se a agenda estiver conectada, a ocasião e o nível de
-                            formalidade estimados). Não guardamos títulos ou detalhes de eventos da agenda, sua
-                            localização ou cidade, fotos, nem os textos que você escreve para gerar looks.</li>
+                            salvos, a entrada, a edição e a remoção de peças do guarda-roupa, um retrato mensal das
+                            peças do guarda-roupa e mudanças nas suas preferências de estilo, junto de um contexto
+                            resumido do dia (data, hora e fuso horário, temperatura, condição do tempo, hemisfério
+                            norte ou sul e, se a agenda estiver conectada, se havia eventos no dia e a ocasião e o
+                            nível de formalidade estimados). Não guardamos títulos ou detalhes de eventos da agenda,
+                            sua localização exata ou cidade, fotos, nem os textos que você escreve para gerar
+                            looks.</li>
                     </ul>
 
                     <h2>Como usamos</h2>
@@ -61,8 +63,9 @@ export default function PrivacyPolicyPage() {
                         obedecem à <a className="inline-flex min-h-11 items-center" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Política
                         de Dados do Usuário dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado.
                         Os dados da sua Google Agenda são usados exclusivamente para gerar a sugestão de look do dia
-                        e, de forma resumida (apenas a ocasião e o nível de formalidade estimados, nunca títulos ou
-                        detalhes dos eventos), para compor o seu histórico de looks e os insights mostrados a você.
+                        e, de forma resumida (apenas se havia eventos no dia e a ocasião e o nível de formalidade
+                        estimados, nunca títulos ou detalhes dos eventos), para compor o seu histórico de looks e os
+                        insights mostrados a você.
                         Eles não são vendidos, não são usados para publicidade e não são compartilhados com terceiros
                         além dos provedores estritamente necessários para operar o recurso.
                     </p>
