@@ -22,7 +22,6 @@ import {
 } from '../utils/seo';
 import './UniversalLandingPage.css';
 
-const FLEEK_STORE_URL = 'https://loja.fleekauthority.com';
 const OCCASIONS = ['work', 'everyday', 'date', 'celebration', 'travel', 'wellbeing'];
 const CAPABILITIES = [
     { id: 'wardrobe', Icon: Checkroom },
@@ -251,9 +250,9 @@ export default function UniversalLandingPage() {
                                 <span>{t('experienceV2.solutions.conceptBadge')}</span>
                                 <h3>{t('experienceV2.solutions.store.title')}</h3>
                                 <p>{t('experienceV2.solutions.store.description')}</p>
-                                <a href={FLEEK_STORE_URL}>
+                                <Link to="/loja">
                                     {t('experienceV2.solutions.store.action')} <ArrowOutward aria-hidden="true" />
-                                </a>
+                                </Link>
                             </article>
                             <article>
                                 <span>{t('experienceV2.solutions.conceptBadge')}</span>

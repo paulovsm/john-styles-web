@@ -13,7 +13,7 @@ import {
 import storeHandler from './store.js';
 import { injectHead } from './store-page.js';
 import { rawEgyptian, rawModal, rawPolo } from '../src/storefront/__fixtures__/storefront.js';
-import { productPageMeta } from '../src/storefront/seo.js';
+import { STORE_ROBOTS, productPageMeta } from '../src/storefront/seo.js';
 import { normalizeProduct } from '../src/storefront/catalog.js';
 
 const jsonResponse = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -152,7 +152,7 @@ describe('injectHead (server-rendered store head)', () => {
         expect(html.match(/<title>/g)).toHaveLength(1);
         expect(html).toContain('<title>Camiseta Tech Modal | Fleek Authority</title>');
         expect(html.match(/name="robots"/g)).toHaveLength(1);
-        expect(html).toContain('content="noindex, nofollow"');
+        expect(html).toContain(`content="${STORE_ROBOTS}"`);
         expect(html).toContain('href="https://fleekauthority.com/loja/camiseta-tech-modal-trabalho"');
         expect(html).not.toContain('{"site":true}');
         const json = JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
@@ -182,7 +182,7 @@ describe('injectHead (server-rendered store head)', () => {
             /property="og:url"/g, /name="twitter:title"/g, /id="page-structured-data"/g, /<\/head>/g]) {
             expect(html.match(pattern), String(pattern)).toHaveLength(1);
         }
-        expect(html).toContain('content="noindex, nofollow"');
+        expect(html).toContain(`content="${STORE_ROBOTS}"`);
         expect(html).not.toContain('Transforme seu estilo com John Styles</title>');
         JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     });
