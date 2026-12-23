@@ -58,6 +58,16 @@ describe('buildPhotoCleanupPrompt', () => {
         const prompt = buildPhotoCleanupPrompt('blazer');
 
         expect(prompt).toContain('The garment in this photo is a blazer');
+        // Regenerated, not cut out: the type line must not ask for a cut-out.
+        expect(prompt).toMatch(/recreate only that item/i);
+        expect(prompt).not.toMatch(/isolate/i);
+    });
+
+    it('does not press shoes and accessories flat', () => {
+        // "Fully extended and well pressed" is about clothing; a sneaker or a
+        // bag told the same comes out deformed.
+        expect(buildPhotoCleanupPrompt('sneakers'))
+            .toMatch(/shoe, bag, hat or other accessory, keep its natural three-dimensional shape/i);
     });
 
     it.each([undefined, null, '', '   ', 42])('stays generic for %p', (value) => {

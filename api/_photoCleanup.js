@@ -18,6 +18,7 @@ const BASE_INSTRUCTION = [
     'Lay the garment fully extended, neatly arranged and well pressed.',
     'Keep only minimal natural folds near the edges, so it reads as a real photo: neither the crease-free perfection of a render nor the crumpled look of a garment tossed down.',
     'It must be a realistic photograph, never an illustration, drawing or 3D render.',
+    'If the item is a shoe, bag, hat or other accessory, keep its natural three-dimensional shape and proportions instead of flattening or pressing it.',
 
     'The background must be one flat, uniform, solid colour, exactly #F4F4F2, with no gradient, texture or vignette.',
     'Never draw a checkerboard or chequered pattern, and never draw anything that represents transparency.',
@@ -47,5 +48,5 @@ export function buildPhotoCleanupPrompt(garmentType) {
 
     // Naming the garment keeps the model from isolating the wrong object when
     // the photo caught a hanger, a second item, or part of the person holding it.
-    return `${BASE_INSTRUCTION} The garment in this photo is a ${type}; isolate only that item.`;
+    return `${BASE_INSTRUCTION} The garment in this photo is a ${type}; recreate only that item and leave out anything else in the photo.`;
 }
