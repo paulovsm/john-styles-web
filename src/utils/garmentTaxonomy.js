@@ -107,7 +107,8 @@ const FALLBACK_TYPE_BY_CATEGORY = Object.freeze({
     accessories: 'other_accessory',
 });
 
-const normalizeText = (value) => value
+/** Lowercase, accent-free, single-spaced text used for alias/label matching. */
+export const normalizeText = (value) => value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
