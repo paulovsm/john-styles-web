@@ -13,6 +13,7 @@ vi.mock('./AuthContext', () => ({ useAuth: () => h.auth.state }));
 vi.mock('../services/storage/firestoreService', () => ({
     firestoreService: { getUserProfile: (...a) => h.getUserProfile(...a) },
 }));
+vi.mock('../services/storage/lookHistoryService', () => ({ syncProfile: vi.fn() }));
 vi.mock('../services/storage/hybridStorageService', () => ({
     storageService: { resetProfileLocal: h.resetProfileLocal },
     STORAGE_KEYS: {},

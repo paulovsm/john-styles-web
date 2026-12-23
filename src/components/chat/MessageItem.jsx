@@ -7,6 +7,7 @@ import { AutoAwesome, ArrowForward, Checkroom } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { clampLookDescription } from '../../utils/agentActions';
 import { describesLook } from '../../utils/lookDetection';
+import { newJourneyId } from '../../services/storage/lookHistoryModel';
 
 export default function MessageItem({ message, userAvatar, onAction }) {
     const isUser = message.role === 'user';
@@ -22,6 +23,8 @@ export default function MessageItem({ message, userAvatar, onAction }) {
             openTryOn({
                 preselect: action.itemIds,
                 lookPrompt: action.lookDescription || clampLookDescription(message.content),
+                // Invisible history: the try-on records this as John's look.
+                history: { source: 'chat_john', journeyId: newJourneyId('chat'), parentEventId: null },
             });
         } else if (action.type === 'navigate') {
             navigate(action.to);

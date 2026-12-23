@@ -26,11 +26,17 @@ import ImageCropModal from '../components/common/ImageCropModal';
 import { garmentsConflict } from '../utils/garmentTaxonomy';
 import { useExperience } from '../experience/ExperienceContext';
 import JohnSignature from '../components/common/JohnSignature';
+import { recordTryOnEvent } from '../services/storage/lookHistoryService';
+import { LOOK_SOURCES, computeLookId, newJourneyId } from '../services/storage/lookHistoryModel';
 
 
 
 export default function TryOnPage() {
-    const { items } = useWardrobeContext();
+    // `items` is the wardrobe as filtered on the wardrobe page (category, color,
+    // style, search): it drives the picker grid. Anything that resolves ids —
+    // a pre-selection or a saved outfit — must use `allItems`, or an active
+    // filter silently drops pieces of the look.
+    const { items, allItems } = useWardrobeContext();
     const location = useLocation();
     const { currentUser } = useAuth();
     const { profile, updateProfile } = useUserProfileContext();
@@ -58,6 +64,42 @@ export default function TryOnPage() {
     const [sharing, setSharing] = useState(false);
     const resultRef = useRef(null);
     const advancedRef = useRef(null);
+    // Invisible look history for this visit to the page (docs/look-history.md).
+    // Created lazily from the navigation state and only touched in effects and
+    // handlers; nothing here reaches the UI.
+    const historyRef = useRef(null);
+    const historySession = () => {
+        if (!historyRef.current) {
+            const nav = location.state?.history || {};
+            historyRef.current = {
+                journeyId: typeof nav.journeyId === 'string' && nav.journeyId ? nav.journeyId : newJourneyId('tryon'),
+                source: LOOK_SOURCES.includes(nav.source) ? nav.source : 'manual',
+                parentEventId: typeof nav.parentEventId === 'string' ? nav.parentEventId : null,
+                // Ids the look started from: the REQUESTED pre-selection (or the
+                // applied saved outfit), so the diff shows what the person changed.
+                baseItemIds: null,
+                outfitId: null,
+                openedEventId: null,
+                // StrictMode runs the arrival effect twice on mount (dev): the
+                // arrival is one event per visit, not one per effect run.
+                openedRecorded: false,
+                generatedKeys: new Set(),
+                lastGeneratedItems: [],
+            };
+        }
+        return historyRef.current;
+    };
+    const recordLook = (type, lookItems, extra = {}) => {
+        const session = historySession();
+        return recordTryOnEvent(type, {
+            items: lookItems,
+            source: session.source,
+            baseItemIds: session.baseItemIds,
+            journeyId: session.journeyId,
+            parentEventId: session.openedEventId || session.parentEventId,
+            ...extra,
+        });
+    };
 
     const handleShare = async () => {
         if (!generatedImage) return;
@@ -85,12 +127,22 @@ export default function TryOnPage() {
     // Preselect items when arriving from the dashboard "outfit of the day".
     const preselectIds = location.state?.preselect;
     React.useEffect(() => {
-        if (!preselectIds?.length || items.length === 0) return;
-        const resolved = preselectIds.map((id) => items.find((i) => i.id === id)).filter(Boolean);
+        if (!preselectIds?.length || allItems.length === 0) return;
+        const resolved = preselectIds.map((id) => allItems.find((i) => i.id === id)).filter(Boolean);
+        historySession().baseItemIds = preselectIds;
         if (resolved.length) {
             // Route state intentionally initializes an editable selection after wardrobe data resolves.
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setSelectedItems(resolved);
+            const session = historySession();
+            if (session.openedRecorded) return;
+            session.openedRecorded = true;
+            session.openedEventId = recordTryOnEvent('tryon_opened', {
+                items: resolved,
+                source: session.source,
+                journeyId: session.journeyId,
+                parentEventId: session.parentEventId,
+            });
         }
         // Run once when we arrive with a preselection.
     }, [preselectIds]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -198,6 +250,7 @@ export default function TryOnPage() {
             const outfit = { name, itemIds: selectedItems.map((i) => i.id) };
             const id = await firestoreService.saveOutfit(outfit);
             setOutfits((prev) => [{ id, ...outfit }, ...prev]);
+            recordLook('outfit_saved', selectedItems, { refs: { outfitId: id, galleryId: null } });
             toast.success(t('tryOn.outfitSaved', 'Look salvo.'));
         } catch (error) {
             console.error('Error saving outfit:', error);
@@ -210,9 +263,15 @@ export default function TryOnPage() {
     const applyOutfit = (outfit) => {
         // Select the items from this outfit that still exist in the wardrobe.
         const resolved = outfit.itemIds
-            .map((id) => items.find((it) => it.id === id))
+            .map((id) => allItems.find((it) => it.id === id))
             .filter(Boolean);
         setSelectedItems(resolved);
+        const session = historySession();
+        session.source = 'saved_outfit';
+        session.baseItemIds = outfit.itemIds;
+        session.outfitId = outfit.id || null;
+        session.openedEventId = null;
+        session.parentEventId = null;
         if (resolved.length < outfit.itemIds.length) {
             toast.info(t('tryOn.outfitPartial', 'Algumas peças deste look não estão mais no guarda-roupa.'));
         }
@@ -254,7 +313,7 @@ export default function TryOnPage() {
             const storageUrl = await firestoreService.uploadGalleryImage(imageBlob);
 
             // Save metadata to Firestore
-            await firestoreService.saveGalleryItem({
+            const galleryId = await firestoreService.saveGalleryItem({
                 imageUrl: storageUrl,
                 itemsUsed: selectedItems.map(i => i.id),
                 // Only the user's own words are worth keeping: a look generated
@@ -265,6 +324,11 @@ export default function TryOnPage() {
 
             setSuccessMessage(t('tryOn.saveSuccess'));
             setSaved(true);
+            // The pieces of the image being saved: the last generation, which
+            // may differ from the current selection.
+            recordLook('gallery_saved', historySession().lastGeneratedItems, {
+                refs: { outfitId: null, galleryId: typeof galleryId === 'string' ? galleryId : null },
+            });
 
             // Clear success message after 3 seconds
             setTimeout(() => {
@@ -302,6 +366,8 @@ export default function TryOnPage() {
         setGenerating(true);
         setErrorMessage('');
         setRetryAfter(null);
+        const lookItems = selectedItems;
+        let outcome = 'failed';
 
         // On mobile the result panel stacks BELOW the (long) input column, so a
         // tap on Generate looks like nothing happened. Bring the result — with
@@ -325,11 +391,14 @@ export default function TryOnPage() {
             const imageUrl = await geminiService.generateImage(prompt, userImageData, itemImages);
             setGeneratedImage(imageUrl);
             setUsageRefresh((n) => n + 1); // refresh the remaining-usage counter
+            outcome = 'ok';
+            historySession().lastGeneratedItems = lookItems;
         } catch (error) {
             console.error("Try-on generation failed", error);
 
             // Daily per-user limit reached (enforced server-side).
             if (error.code === 'LIMIT_REACHED') {
+                outcome = 'limit';
                 setErrorMessage(t('tryOn.errors.limitReached'));
             }
             // Upstream Gemini quota (temporary, retry after a delay).
@@ -354,6 +423,18 @@ export default function TryOnPage() {
             }
         } finally {
             setGenerating(false);
+            // One tryon_generated per distinct composition and outcome in this
+            // visit: a retry of the same look is not a new choice.
+            const lookId = computeLookId(lookItems.map((item) => item.id));
+            const session = historySession();
+            const key = `${lookId}:${outcome}`;
+            if (lookId && !session.generatedKeys.has(key)) {
+                session.generatedKeys.add(key);
+                recordLook('tryon_generated', lookItems, {
+                    outcome,
+                    refs: session.outfitId ? { outfitId: session.outfitId, galleryId: null } : null,
+                });
+            }
         }
     };
 
@@ -462,9 +543,20 @@ export default function TryOnPage() {
                                         </Button>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
+                                        {/* A pre-selection or saved outfit can bring in pieces the
+                                            filtered grid above does not show, so each chip carries its
+                                            own remove button — the grid can't deselect what it hides. */}
                                         {selectedItems.map(item => (
-                                            <span key={item.id} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-navy/10 text-brand-navy">
-                                                {item.category}: {item.name}
+                                            <span key={item.id} className="inline-flex items-center rounded-full text-xs font-medium bg-brand-navy/10 text-brand-navy">
+                                                <span className="py-0.5 pl-2.5">{item.category}: {item.name}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedItems((prev) => prev.filter((i) => i.id !== item.id))}
+                                                    aria-label={`${t('common.remove', 'Remover')} ${item.name}`}
+                                                    className="grid place-items-center h-11 w-11 shrink-0 rounded-full hover:text-status-error-content active:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                                                >
+                                                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                                </button>
                                             </span>
                                         ))}
                                     </div>

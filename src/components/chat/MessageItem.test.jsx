@@ -61,6 +61,10 @@ describe('MessageItem try-on handoff', () => {
 
     // The agent's own button already covers the look, so a second, near-identical
     // offer next to it would only add noise.
+    // The try-on records the look as John's (invisible history), in a journey
+    // of its own per tap.
+    const CHAT_HISTORY = { source: 'chat_john', journeyId: expect.stringMatching(/^chat_/), parentEventId: null };
+
     it('defers to an explicit tryOn action when the agent sent one', async () => {
         const user = userEvent.setup();
         const action = { type: 'tryOn', itemIds: ['a', 'b'], lookDescription: 'camisa branca e calça bege' };
@@ -72,7 +76,7 @@ describe('MessageItem try-on handoff', () => {
         // Both halves travel: the ids for what the wardrobe has, the description
         // for the pieces John named that it does not.
         expect(navigate).toHaveBeenCalledWith('/try-on', {
-            state: { preselect: ['a', 'b'], lookPrompt: 'camisa branca e calça bege' },
+            state: { preselect: ['a', 'b'], lookPrompt: 'camisa branca e calça bege', history: CHAT_HISTORY },
         });
     });
 
@@ -96,7 +100,7 @@ describe('MessageItem try-on handoff', () => {
         await user.click(screen.getByRole('button', { name: 'Provar look 2' }));
 
         expect(navigate).toHaveBeenCalledWith('/try-on', {
-            state: { preselect: ['w1'], lookPrompt: 'Camiseta off-white e blazer grafite' },
+            state: { preselect: ['w1'], lookPrompt: 'Camiseta off-white e blazer grafite', history: CHAT_HISTORY },
         });
     });
 
@@ -107,7 +111,7 @@ describe('MessageItem try-on handoff', () => {
         await user.click(screen.getByRole('button', { name: 'Provar este look' }));
 
         expect(navigate).toHaveBeenCalledWith('/try-on', {
-            state: { preselect: ['a'], lookPrompt: LOOK },
+            state: { preselect: ['a'], lookPrompt: LOOK, history: CHAT_HISTORY },
         });
     });
 
