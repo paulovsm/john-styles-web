@@ -55,4 +55,6 @@ user id. Use any long random value (e.g. `openssl rand -hex 32`).
 - On Vercel Hobby, functions cap at 60s; the classification call is quick and
   cached daily, so this is not a concern in practice.
 - To fully disconnect, delete `users/{uid}/private/googleCalendar` (a
-  `calendar-disconnect` endpoint can be added if needed).
+  `calendar-disconnect` endpoint can be added if needed; `revokeToken` in
+  `api/_googleOAuth.js` revokes the token at Google). Account deletion revokes
+  the token before deleting it: see `docs/exclusao-de-conta.md`.

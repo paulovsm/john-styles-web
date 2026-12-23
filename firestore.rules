@@ -26,8 +26,9 @@ service cloud.firestore {
       // creates; nobody updates or deletes from the client. Writing an id that
       // already exists is an update, so deterministic ids (daily suggestion,
       // snapshots) are deduplicated here as well. Deleting the user doc does not
-      // cascade to this subcollection: the account-deletion procedure (Admin
-      // SDK, not in this repo yet) must remove it explicitly.
+      // cascade to this subcollection: the account-deletion procedure
+      // (scripts/delete-account.mjs, docs/exclusao-de-conta.md) removes the whole
+      // users/{uid} tree with the Admin SDK's recursiveDelete.
       match /historyEvents/{eventId} {
         allow read: if isOwner(userId);
         allow create: if isOwner(userId) && isValidHistoryEvent(request.resource.data);
