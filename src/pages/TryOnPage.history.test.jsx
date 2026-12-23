@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
     saveOutfit: vi.fn(),
     saveGalleryItem: vi.fn(),
     outfits: [],
+    // true: the service records nothing (signed out, rules not published...)
+    unrecordable: false,
 }));
 
 vi.mock('react-router-dom', () => ({ useLocation: () => h.location }));
@@ -40,7 +42,7 @@ vi.mock('../utils/imageUtils', async () => {
     return { ...actual, toCompressedDataUrl: () => Promise.resolve('data:image/jpeg;base64,AA'), getWardrobeThumbnailUrl: () => '' };
 });
 vi.mock('../services/storage/lookHistoryService', () => ({
-    recordTryOnEvent: (...a) => { h.record(...a); return `ev_${h.record.mock.calls.length}`; },
+    recordTryOnEvent: (...a) => { h.record(...a); return h.unrecordable ? null : `ev_${h.record.mock.calls.length}`; },
 }));
 
 import TryOnPage from './TryOnPage';
@@ -55,6 +57,7 @@ beforeEach(() => {
     h.items = [shirt, jeans, chino];
     h.outfits = [];
     h.location = { state: null };
+    h.unrecordable = false;
     h.generateImage.mockResolvedValue('data:image/png;base64,BB');
     h.saveOutfit.mockResolvedValue('o-new');
     h.saveGalleryItem.mockResolvedValue('g-new');
@@ -76,6 +79,20 @@ describe('TryOnPage look history (invisible)', () => {
         expect(calls('tryon_opened')[0]).toMatchObject({
             items: [shirt, jeans], source: 'daily', journeyId: 'daily_2026-12-19', parentEventId: 'sug_x',
         });
+    });
+
+    it('records the arrival once under StrictMode (effects run twice on mount)', async () => {
+        h.location = {
+            state: {
+                preselect: ['s1', 'j1'],
+                history: { source: 'daily', journeyId: 'daily_2026-12-19', parentEventId: 'sug_x' },
+            },
+        };
+        render(<React.StrictMode><TryOnPage /></React.StrictMode>);
+        await waitFor(() => expect(calls('tryon_opened')).toHaveLength(1));
+        // Let any second effect pass flush before asserting there is no duplicate.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(calls('tryon_opened')).toHaveLength(1);
     });
 
     it('records the generated look with its diff against the requested ids and dedupes retries', async () => {
@@ -141,9 +158,17 @@ describe('TryOnPage look history (invisible)', () => {
 
     it('keeps the try-on working when nothing can be recorded', async () => {
         const user = userEvent.setup();
+        // The real service returns null instead of an id when it cannot record.
+        h.unrecordable = true;
+        h.location = { state: { preselect: ['s1'], history: { source: 'daily', journeyId: 'daily_2026-12-19', parentEventId: 'sug_x' } } };
         render(<TryOnPage />);
-        await user.click(screen.getByRole('button', { name: 'Camisa Camisa' }));
+        await waitFor(() => expect(calls('tryon_opened')).toHaveLength(1));
+        await user.click(screen.getByRole('button', { name: 'Salvar look' }));
+        await waitFor(() => expect(h.saveOutfit).toHaveBeenCalledTimes(1));
         await user.click(screen.getByRole('button', { name: 'tryOn.generate' }));
-        expect(await screen.findByRole('button', { name: 'tryOn.saveGallery' })).toBeInTheDocument();
+        await user.click(await screen.findByRole('button', { name: 'tryOn.saveGallery' }));
+        await waitFor(() => expect(h.saveGalleryItem).toHaveBeenCalledTimes(1));
+        // With no opened event to point at, later events fall back to the suggestion.
+        expect(calls('tryon_generated')[0]).toMatchObject({ parentEventId: 'sug_x', outcome: 'ok' });
     });
 });

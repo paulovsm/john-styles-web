@@ -76,6 +76,9 @@ export default function TryOnPage() {
                 baseItemIds: null,
                 outfitId: null,
                 openedEventId: null,
+                // StrictMode runs the arrival effect twice on mount (dev): the
+                // arrival is one event per visit, not one per effect run.
+                openedRecorded: false,
                 generatedKeys: new Set(),
                 lastGeneratedItems: [],
             };
@@ -128,6 +131,8 @@ export default function TryOnPage() {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setSelectedItems(resolved);
             const session = historySession();
+            if (session.openedRecorded) return;
+            session.openedRecorded = true;
             session.openedEventId = recordTryOnEvent('tryon_opened', {
                 items: resolved,
                 source: session.source,
