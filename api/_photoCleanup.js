@@ -1,27 +1,40 @@
 /**
- * Instruction for isolating a garment from its background.
+ * Instruction for turning a wardrobe photo into a catalogue flat lay.
  *
- * Asking for a cut-out rather than a painted backdrop is deliberate. A model
- * told to paint white paints a *photographic* white — soft gradients and a
- * contact shadow — so garments come out on visibly different backgrounds and
- * the wardrobe grid stops looking like a set. Transparency has no such
- * freedom: the client composites the flat colour itself (flattenOnBackground),
- * which is also what keeps the JPEG pipeline from encoding alpha as black.
+ * The garment is regenerated, not cut out: laid flat, pressed and seen from
+ * above, so every piece in the grid reads as part of one set. That gives the
+ * model room to "improve" what it sees, which is why the fidelity clauses are
+ * load-bearing, not boilerplate: this photo also feeds the virtual try-on, so
+ * a changed colour or an invented label produces a wrong look later.
  *
- * The clauses forbidding redrawing are load-bearing, not boilerplate: this
- * photo feeds the virtual try-on, so a garment the model "improved" produces a
- * wrong look later.
+ * The backdrop is painted, never requested as transparency — asked for a
+ * cut-out, the model paints the chequerboard that represents one. The client
+ * then flattens it to the exact colour (flattenOnBackground), so the hex here
+ * must match CATALOGUE_BACKGROUND in src/utils/backgroundFlatten.js.
  */
 const BASE_INSTRUCTION = [
-    'Remove the background from this garment photo and replace it with a plain, even, pure white background.',
-    'The background must be a solid white surface. Never draw a checkerboard or chequered pattern, and never draw anything that represents transparency.',
-    'Keep the garment itself completely unchanged: same colour, same pattern, same print, same texture, same proportions, same shape, same folds.',
-    'Do not redraw, restyle, straighten, or reposition the garment. Do not add, remove or invent any detail.',
-    'Preserve every logo, label, button, zipper and graphic exactly as it appears.',
-    'Do not add a drop shadow, reflection or contact shadow under the garment.',
+    'Create a realistic catalogue photograph of the exact garment shown in this photo, as a front-facing flat lay seen from directly above.',
+
+    'Lay the garment fully extended, neatly arranged and well pressed.',
+    'Keep only minimal natural folds near the edges, so it reads as a real photo: neither the crease-free perfection of a render nor the crumpled look of a garment tossed down.',
+    'It must be a realistic photograph, never an illustration, drawing or 3D render.',
+
+    'The background must be one flat, uniform, solid colour, exactly #F4F4F2, with no gradient, texture or vignette.',
+    'Never draw a checkerboard or chequered pattern, and never draw anything that represents transparency.',
+    'Do not add any shadow: no drop shadow, contact shadow or reflection.',
+    'Remove any person, hand, hanger, surrounding environment and shadow from the original photo.',
+
+    'Only the arrangement and the background may change; the garment must stay faithful to the original.',
+    'Keep exactly the same colour, without saturating, darkening or lightening it.',
+    'Keep the same texture and material: suede stays suede, piqué stays piqué.',
+    'Keep the same pattern, print, cut and proportions.',
+    'Keep the same buttons, in the original quantity and positions, and the same collar, cuffs, pockets and closures.',
+    'Do not add, remove or invent any detail.',
+
+    'Never invent a label, logo or text. Any that is illegible or not visible in the original photo must stay blank, illegible or absent.',
+    'Never render a brand name.',
+
     'Keep the garment centred, fully inside the frame, with a small even margin of background around it.',
-    'Even out colour casts from the original lighting, but do not change the garment colour itself.',
-    'Return a photorealistic product photo, not an illustration or a render.',
 ].join(' ');
 
 /**

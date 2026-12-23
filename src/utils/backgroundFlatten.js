@@ -3,18 +3,22 @@
  *
  * The cleanup model will not return real transparency — asked for it, it paints
  * the chequerboard that *represents* transparency in image editors. Asked for
- * white, it paints a photographic white: soft gradients and a contact shadow,
+ * a solid colour, it paints a photographic one: soft gradients and a contact shadow,
  * different on every garment, so a wardrobe grid stops reading as a set.
  *
  * So the flat backdrop is produced here instead. The fill grows inward from the
  * border, comparing each pixel to the neighbour it came from, which follows a
  * gradient without needing to know its shape up front.
  *
- * Normalising *to white* is what makes this safe. Bleeding into a white garment
- * paints white over white and is invisible; a dark garment gives the border a
- * contrast step the fill cannot cross. The damaging case — a mid-tone garment
- * that fades into the backdrop — is what `maxFilledRatio` catches.
+ * A dark or saturated garment gives the border a contrast step the fill cannot
+ * cross. A white or very light one may not: the fill can bleed into it and paint
+ * those pixels the backdrop colour. `maxFilledRatio` only catches the extreme
+ * case, where nearly the whole frame is claimed — so the user reviewing the
+ * result before saving is still part of the safety net.
  */
+
+/** The app's `subtle` surface token, shared by every catalogued photo. */
+export const CATALOGUE_BACKGROUND = '#F4F4F2';
 
 const DEFAULTS = Object.freeze({
     /** Below this luminance a pixel is never treated as backdrop. */
@@ -23,7 +27,8 @@ const DEFAULTS = Object.freeze({
     tolerance: 26,
     /** Abort if the fill claims more than this share — it ate the garment. */
     maxFilledRatio: 0.92,
-    fill: [255, 255, 255],
+    /** CATALOGUE_BACKGROUND as RGB. */
+    fill: [244, 244, 242],
 });
 
 const luminance = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;

@@ -7,7 +7,7 @@ import { MODELS } from "./_models.js";
 import { buildPhotoCleanupPrompt } from "./_photoCleanup.js";
 
 /**
- * Isolates a garment from the background of a catalogue photo.
+ * Regenerates a garment photo as a catalogue flat lay on the standard backdrop.
  *
  * Separate from gemini-image-generate on purpose: that one spends the
  * lookGeneration quota, and cataloguing a wardrobe must not eat the day's
