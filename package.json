@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "admin:set": "node scripts/set-admin.mjs",
+    "account:delete": "node scripts/delete-account.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

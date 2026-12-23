@@ -151,8 +151,9 @@ Itens de demonstração (`demo: true` ou id `sample-*`) nunca entram. Um look qu
 é descartado inteiro.
 
 **Retenção:** enquanto a conta existir. **Exclusão da conta:** o Firestore não apaga
-subcoleções em cascata, então o procedimento de exclusão (Admin SDK) precisa apagar
-`users/{uid}/historyEvents` junto com as demais subcoleções. Exportação para o usuário fica
+subcoleções em cascata; o procedimento de exclusão ([exclusao-de-conta.md](exclusao-de-conta.md),
+`npm run account:delete`) apaga `users/{uid}` com `recursiveDelete`, o que inclui
+`historyEvents` e as demais subcoleções, e as imagens em `users/{uid}/look-history/` no Storage. Exportação para o usuário fica
 para depois (endpoint com Admin SDK).
 
 **Schema:** todo evento tem `schemaVersion`. Os eventos nunca são migrados no lugar (são
@@ -197,4 +198,5 @@ KB). Ler 90 dias dá ~300 documentos, com consulta de um campo só (`createdAt`)
 
    Antes disso, os emissores falham em silêncio (`permission-denied`), sem efeito para o usuário.
    O snapshot inicial é tentado de novo na próxima visita ao dashboard.
-2. **Incluir `historyEvents` no procedimento de exclusão de conta.**
+2. ~~Incluir `historyEvents` no procedimento de exclusão de conta.~~ Feito: o procedimento de
+   [exclusao-de-conta.md](exclusao-de-conta.md) apaga a subcoleção.
