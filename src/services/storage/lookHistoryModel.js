@@ -27,7 +27,8 @@ export const HISTORY_COLLECTION = 'historyEvents';
  * until the picker exports its own constant.
  */
 export const OOTD_ALGORITHM_NAME = 'ootd';
-export const OOTD_ALGORITHM_VERSION = 1;
+// v2: rule layers + deterministic scoring and local-date seed (PR #35).
+export const OOTD_ALGORITHM_VERSION = 2;
 
 /** Types emitted by the v1 instrumentation. */
 export const EMITTED_TYPES = Object.freeze([

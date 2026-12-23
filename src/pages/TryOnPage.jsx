@@ -32,7 +32,11 @@ import { LOOK_SOURCES, computeLookId, newJourneyId } from '../services/storage/l
 
 
 export default function TryOnPage() {
-    const { items } = useWardrobeContext();
+    // `items` is the wardrobe as filtered on the wardrobe page (category, color,
+    // style, search): it drives the picker grid. Anything that resolves ids —
+    // a pre-selection or a saved outfit — must use `allItems`, or an active
+    // filter silently drops pieces of the look.
+    const { items, allItems } = useWardrobeContext();
     const location = useLocation();
     const { currentUser } = useAuth();
     const { profile, updateProfile } = useUserProfileContext();
@@ -123,8 +127,8 @@ export default function TryOnPage() {
     // Preselect items when arriving from the dashboard "outfit of the day".
     const preselectIds = location.state?.preselect;
     React.useEffect(() => {
-        if (!preselectIds?.length || items.length === 0) return;
-        const resolved = preselectIds.map((id) => items.find((i) => i.id === id)).filter(Boolean);
+        if (!preselectIds?.length || allItems.length === 0) return;
+        const resolved = preselectIds.map((id) => allItems.find((i) => i.id === id)).filter(Boolean);
         historySession().baseItemIds = preselectIds;
         if (resolved.length) {
             // Route state intentionally initializes an editable selection after wardrobe data resolves.
@@ -259,7 +263,7 @@ export default function TryOnPage() {
     const applyOutfit = (outfit) => {
         // Select the items from this outfit that still exist in the wardrobe.
         const resolved = outfit.itemIds
-            .map((id) => items.find((it) => it.id === id))
+            .map((id) => allItems.find((it) => it.id === id))
             .filter(Boolean);
         setSelectedItems(resolved);
         const session = historySession();
@@ -539,9 +543,20 @@ export default function TryOnPage() {
                                         </Button>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
+                                        {/* A pre-selection or saved outfit can bring in pieces the
+                                            filtered grid above does not show, so each chip carries its
+                                            own remove button — the grid can't deselect what it hides. */}
                                         {selectedItems.map(item => (
-                                            <span key={item.id} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-navy/10 text-brand-navy">
-                                                {item.category}: {item.name}
+                                            <span key={item.id} className="inline-flex items-center rounded-full text-xs font-medium bg-brand-navy/10 text-brand-navy">
+                                                <span className="py-0.5 pl-2.5">{item.category}: {item.name}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedItems((prev) => prev.filter((i) => i.id !== item.id))}
+                                                    aria-label={`${t('common.remove', 'Remover')} ${item.name}`}
+                                                    className="grid place-items-center h-11 w-11 shrink-0 rounded-full hover:text-status-error-content active:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                                                >
+                                                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                                </button>
                                             </span>
                                         ))}
                                     </div>

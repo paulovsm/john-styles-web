@@ -21,7 +21,8 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../components/layout/MainLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('../components/common/UsageCounter', () => ({ default: () => null }));
-vi.mock('../contexts/WardrobeContext', () => ({ useWardrobeContext: () => ({ items: h.items }) }));
+// No wardrobe filter here: the grid list and the full list are the same.
+vi.mock('../contexts/WardrobeContext', () => ({ useWardrobeContext: () => ({ items: h.items, allItems: h.items }) }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'u1' } }) }));
 vi.mock('../contexts/UserProfileContext', () => ({
     useUserProfileContext: () => ({ profile: { modelPhotoUrl: 'https://photo.test/me.jpg' }, updateProfile: vi.fn() }),

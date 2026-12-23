@@ -33,7 +33,7 @@ import {
     syncProfile,
     writeEvent,
 } from './lookHistoryService';
-import { buildEvent, computeProfileVersion } from './lookHistoryModel';
+import { OOTD_ALGORITHM_VERSION, buildEvent, computeProfileVersion } from './lookHistoryModel';
 
 const shirt = { id: '1735000000001', name: 'Camisa', category: 'tops', colors: ['Branco'], styles: ['Casual'] };
 const jeans = { id: '1735000000002', name: 'Jeans', category: 'bottoms', colors: ['Azul'], styles: ['Casual'] };
@@ -112,7 +112,7 @@ describe('suggestion_shown', () => {
         expect(data.createdAt).toBe('SERVER_TS');
         expect(data.type).toBe('suggestion_shown');
         expect(data.journeyId).toMatch(/^daily_\d{4}-\d{2}-\d{2}$/);
-        expect(data.algorithm).toEqual({ name: 'ootd', version: 1, seed: '2026-12-19', explain: null });
+        expect(data.algorithm).toEqual({ name: 'ootd', version: OOTD_ALGORITHM_VERSION, seed: '2026-12-19', explain: null });
         expect(data.wardrobe).toEqual({ size: 2, byCategory: { tops: 1, bottoms: 1 } });
         expect(data.context.calendar).toEqual({ connected: true, hasEvents: true, occasion: 'trabalho', formality: 3 });
         expect(JSON.stringify(data)).not.toContain('Reunião');
