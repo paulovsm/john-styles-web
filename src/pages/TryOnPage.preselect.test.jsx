@@ -80,6 +80,22 @@ describe('TryOnPage selection with an active wardrobe filter', () => {
         expect(h.toast.info).not.toHaveBeenCalled();
     });
 
+    it('lets the user remove a selected piece the filtered grid does not show', async () => {
+        const user = userEvent.setup();
+        h.location = { state: { preselect: ['s1', 'j1', 'k1'] } };
+        render(<TryOnPage />);
+
+        await waitFor(() => expect(selectedNames()).toContain('Jeans'));
+        // Jeans is outside the "tops" filter, so the grid can't deselect it.
+        expect(screen.queryByRole('button', { name: /^Jeans/ })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Remover Jeans' }));
+
+        expect(selectedNames()).not.toContain('Jeans');
+        expect(selectedNames()).toContain('Camisa');
+        expect(selectedNames()).toContain('Tênis');
+    });
+
     it('still drops a saved-outfit piece that left the wardrobe, and says so', async () => {
         const user = userEvent.setup();
         h.outfits = [{ id: 'o1', name: 'Look antigo', itemIds: ['s1', 'gone'] }];

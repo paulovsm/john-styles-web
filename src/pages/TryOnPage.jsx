@@ -466,9 +466,20 @@ export default function TryOnPage() {
                                         </Button>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
+                                        {/* A pre-selection or saved outfit can bring in pieces the
+                                            filtered grid above does not show, so each chip carries its
+                                            own remove button — the grid can't deselect what it hides. */}
                                         {selectedItems.map(item => (
-                                            <span key={item.id} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-navy/10 text-brand-navy">
-                                                {item.category}: {item.name}
+                                            <span key={item.id} className="inline-flex items-center rounded-full text-xs font-medium bg-brand-navy/10 text-brand-navy">
+                                                <span className="py-0.5 pl-2.5">{item.category}: {item.name}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedItems((prev) => prev.filter((i) => i.id !== item.id))}
+                                                    aria-label={`${t('common.remove', 'Remover')} ${item.name}`}
+                                                    className="grid place-items-center h-11 w-11 shrink-0 rounded-full hover:text-status-error-content active:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                                                >
+                                                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                                </button>
                                             </span>
                                         ))}
                                     </div>
