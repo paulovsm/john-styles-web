@@ -505,7 +505,8 @@ class FirestoreService {
      * Save a gallery item to Firestore
      * @param {Object} item - Gallery item data
      * @param {string} userId - User ID
-     * @returns {Promise<boolean>} Success status
+     * @returns {Promise<string|false>} the new gallery doc id (truthy), or
+     *   false when not authenticated
      */
     async saveGalleryItem(item, userId = null) {
         try {
@@ -516,12 +517,12 @@ class FirestoreService {
             }
 
             const collectionRef = collection(db, 'users', uid, 'gallery');
-            await addDoc(collectionRef, {
+            const docRef = await addDoc(collectionRef, {
                 ...item,
                 createdAt: serverTimestamp()
             });
 
-            return true;
+            return docRef.id;
         } catch (error) {
             console.error('Error saving gallery item to Firestore:', error);
             throw error;

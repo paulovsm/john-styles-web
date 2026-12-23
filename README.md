@@ -136,5 +136,17 @@ Bônus: a tela de consentimento do Google passa a mostrar o domínio próprio em
 - A área **Usuários e admins** lista somente a equipe administrativa do blog e permite conceder ou remover acesso por e-mail. O usuário precisa ter entrado uma vez com Google antes de receber a permissão.
 - Permissões administrativas usam a custom claim `admin` do Firebase Auth, preservam outras claims do usuário e não permitem remover o último administrador.
 
+## Loja (protótipo headless)
+
+- Rotas públicas `/loja` e `/loja/:handle` (sem conta). A Nuvemshop continua
+  dona de estoque, pagamento, frete e checkout; a loja usa a Storefront API
+  pública (sem chave).
+- Catálogo via `/api/store` (cache curto + resposta real recente se a API
+  cair; nunca um catálogo inventado). Sacola, frete e checkout chamam a
+  Storefront API direto do navegador.
+- `STORE_INDEXABLE` em `src/storefront/config.js` mantém a loja `noindex` e
+  fora do sitemap até o lançamento.
+- Desenho, decisões e pendências: [`docs/loja-headless-prototipo.md`](docs/loja-headless-prototipo.md).
+
 ## Licença
 [MIT](LICENSE)

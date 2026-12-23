@@ -88,6 +88,26 @@ export async function exchangeCode(code) {
     return res.json(); // { access_token, refresh_token, expires_in, ... }
 }
 
+export const REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke';
+
+/**
+ * Revokes a refresh (or access) token at Google, which also removes the app's
+ * access in the user's Google account. A token Google no longer knows (already
+ * revoked, expired) answers 400 invalid_token: that is the desired end state.
+ */
+export async function revokeToken(token, { fetchImpl = fetch, timeoutMs = 10_000 } = {}) {
+    const res = await fetchImpl(REVOKE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token }),
+        signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.ok) return { status: 'revoked' };
+    const body = await res.text().catch(() => '');
+    if (res.status === 400 && body.includes('invalid_token')) return { status: 'already_invalid' };
+    throw new Error(`Token revoke failed: ${res.status}`);
+}
+
 export async function refreshAccessToken(refreshToken) {
     const res = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',

@@ -552,6 +552,28 @@ clareza operacional.
 - O CTA deve descrever o próximo passo real; evite “Enviar” quando for possível
   usar “Solicitar contato” ou “Quero conhecer o serviço”.
 
+### 7.5 Loja (protótipo headless)
+
+Rotas `/loja` e `/loja/:handle`. Decisões completas em
+`docs/loja-headless-prototipo.md`.
+
+- **Tokens escopados em `.store`** (`src/pages/store/Store.css`), aprovados
+  pela referência visual da loja: `--store-canvas` `#E8E9EB` (fundo
+  uniforme), `--store-surface` `#FFFFFF` (quadros de foto, painéis),
+  `--store-ink` `#111827` (texto e ação), `--store-muted` `#4B5563` (6,2:1
+  sobre o canvas), `--store-line` `#C9CBD0`, `--store-control` `#6B7280`
+  (borda de controle, 4,8:1 sobre branco) e `--store-alert` `#991B1B` (só
+  texto de estado). Fora de `.store` eles não existem.
+- **Somente tema claro:** a loja não reage ao `.dark` do app.
+- **Fotos de produto:** quadro 11:14, `object-fit: contain`, sem texto sobre
+  a foto, sem degradê.
+- **Sem azul de interface.** Azul marinho aparece só como amostra da cor do
+  produto, sempre acompanhada do nome da cor.
+- **Header sticky que não sobrepõe conteúdo**; toda âncora usa
+  `scroll-margin-top` igual à altura do header.
+- **Preço e estoque só da API.** Sem dado, a interface mostra erro honesto,
+  nunca um valor de exemplo.
+
 ---
 
 ## 8. Tom de voz e conteúdo

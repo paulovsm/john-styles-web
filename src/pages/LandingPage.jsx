@@ -4,7 +4,8 @@ import { listPublishedPosts } from '../services/api/blogService';
 import './LandingPage.css';
 
 const CONTACT_EMAIL = 'contato@fleekauthority.com';
-const FLEEK_STORE_URL = 'https://loja.fleekauthority.com';
+// The store now lives in the app itself (src/pages/store).
+const FLEEK_STORE_URL = '/loja';
 
 const serviceCards = [
     {

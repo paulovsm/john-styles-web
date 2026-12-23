@@ -1,4 +1,6 @@
 import { postCollection, serializePost } from './_blog.js';
+import { getProducts } from './_storefront.js';
+import { STORE_INDEXABLE, STORE_PATH } from '../src/storefront/config.js';
 
 function originFor(req) {
     if (process.env.PUBLIC_SITE_URL) return process.env.PUBLIC_SITE_URL.replace(/\/$/, '');
@@ -25,19 +27,38 @@ async function postsForSitemap() {
     return [];
 }
 
+/**
+ * Store URLs join the sitemap only once the store is indexable. A Storefront
+ * outage drops the product URLs for that response instead of failing the sitemap.
+ */
+async function storeUrlsForSitemap() {
+    if (!STORE_INDEXABLE) return [];
+    try {
+        const { value } = await getProducts();
+        return [
+            { path: STORE_PATH, changefreq: 'weekly', priority: '0.9' },
+            ...value.map((product) => ({ path: `${STORE_PATH}/${product.handle}`, changefreq: 'daily', priority: '0.8' })),
+        ];
+    } catch (error) {
+        console.warn('Sitemap could not load store products:', error.message);
+        return [{ path: STORE_PATH, changefreq: 'weekly', priority: '0.9' }];
+    }
+}
+
 export default async function handler(req, res) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.setHeader('Allow', 'GET, HEAD');
         return res.status(405).send('Method not allowed');
     }
     const origin = originFor(req);
-    const posts = await postsForSitemap();
+    const [posts, storeUrls] = await Promise.all([postsForSitemap(), storeUrlsForSitemap()]);
     const staticUrls = [
         { path: '/', changefreq: 'weekly', priority: '1.0' },
         { path: '/blog', changefreq: 'daily', priority: '0.9' },
         { path: '/empresas', changefreq: 'monthly', priority: '0.6' },
         { path: '/assinatura', changefreq: 'monthly', priority: '0.5' },
         { path: '/privacy', changefreq: 'yearly', priority: '0.2' },
+        ...storeUrls,
     ].map(({ path, changefreq, priority }) => `<url><loc>${xmlEscape(`${origin}${path}`)}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`);
     const postUrls = posts.map((post) => {
         const image = absoluteUrl(post.coverImage, origin);
