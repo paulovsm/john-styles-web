@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearStorefrontCache } from './_storefront.js';
 import handler, { injectHead, resetTemplateCache } from './store-page.js';
 import { rawEgyptian, rawModal, rawPolo } from '../src/storefront/__fixtures__/storefront.js';
@@ -10,12 +11,13 @@ import { STORE_FAQ, STORE_HOME_HEADING } from '../src/storefront/config.js';
 import { STORE_HOME_TITLE, STORE_ROBOTS, productPageMeta } from '../src/storefront/seo.js';
 import { SERVER_TEXT_ID } from '../src/storefront/serverText.js';
 
-// The page is built on dist/index.html, which only exists after a build: the
-// source index.html has the same tags and the same root.
-vi.mock('node:fs', async (original) => {
-    const fs = await original();
-    return { ...fs, readFileSync: (path, ...rest) => fs.readFileSync(String(path).replace(/dist[\\/]index\.html$/, 'index.html'), ...rest) };
-});
+// The page is built on dist/index.html, which only exists after a build. The
+// source index.html has the same tags and the same root, so a copy of it takes
+// that place in a folder of its own: these tests never depend on a build.
+const project = mkdtempSync(join(tmpdir(), 'store-page-'));
+mkdirSync(join(project, 'dist'));
+copyFileSync('index.html', join(project, 'dist', 'index.html'));
+afterAll(() => rmSync(project, { recursive: true }));
 
 const SITE = 'https://fleekauthority.com';
 const MODAL = 'camiseta-tech-modal-trabalho';
@@ -43,6 +45,7 @@ const linksIn = (element) => [...element.querySelectorAll('a')].map((link) => [l
 const count = (html, pattern) => (html.match(pattern) || []).length;
 
 beforeEach(() => {
+    vi.spyOn(process, 'cwd').mockReturnValue(project);
     vi.stubGlobal('fetch', catalogOf(rawPolo, rawModal, rawEgyptian));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 });
