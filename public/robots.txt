@@ -1,11 +1,17 @@
+# Googlebot só enxerga a loja e o blog se puder buscar os dados que a página
+# busca. Por isso as leituras públicas ficam liberadas e o resto de /api/, não.
 User-agent: OAI-SearchBot
 Allow: /
+Allow: /api/store?
+Allow: /api/blog-post
 Disallow: /admin/
 Disallow: /api/
 Disallow: /teste-novo-app/
 
 User-agent: *
 Allow: /
+Allow: /api/store?
+Allow: /api/blog-post
 Disallow: /admin/
 Disallow: /api/
 Disallow: /teste-novo-app/
