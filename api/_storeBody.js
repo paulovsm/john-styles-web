@@ -8,6 +8,7 @@ import {
     STORE_FAQ,
     STORE_HOME_HEADING,
     STORE_HOME_LEAD,
+    STORE_LEGAL,
     STORE_NAME,
     STORE_PATH,
     TRUST_POINTS,
@@ -68,6 +69,7 @@ function page(...content) {
             ' · ',
             h('a', { href: '/privacy' }, 'Privacidade'),
         ),
+        h('p', null, `${STORE_LEGAL.name} · CNPJ ${STORE_LEGAL.cnpj} · ${STORE_LEGAL.address}`),
     ));
 }
 

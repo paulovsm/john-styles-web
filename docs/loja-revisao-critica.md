@@ -31,6 +31,9 @@ repetem de um tema para o outro; cada correção foi feita uma vez.
 - **Loja → provador:** abre com a peça da loja escolhida, sem guarda-roupa nesse
   caminho, e avisa do login antes de sair da loja.
 - **Página inicial:** leva à loja desde a primeira tela.
+- **Quem vende:** nome empresarial, CNPJ e endereço no rodapé da loja. Os dados
+  foram enviados e aprovados por ele em 24/12/2026 e ficam em `STORE_LEGAL`
+  (`src/storefront/config.js`).
 - **Um design system só** para loja, página inicial e app.
 
 ## O que mudou, por tema
@@ -46,7 +49,7 @@ repetem de um tema para o outro; cada correção foi feita uma vez.
 | Compra por agentes | Link de tamanho esgotado abria outra cor. A quantidade não somava. | Cada cor e tamanho em estoque tem link próprio. Link de esgotado diz que esgotou. Preço, estoque e frete sem login. |
 | Segurança e resiliência | Arquivo que não carregava virava erro em inglês. Google travado deixava a loja em branco. Endereço inventado gastava a cota da API. | Tela própria com "Recarregar". Loja sem esperar o login. Uma cópia do catálogo no servidor. |
 | Código | Dois carrinhos com duas abas, sacola parada depois do pagamento, plano do Coolify sem as páginas da loja. | Uma sacola só, aviso depois do pagamento, uma lista de endereços para a Vercel e para o `server.js`. |
-| Legal | "Troca em 7 dias" descrevia errado o direito. Privacidade não falava da loja. | Devolução em 7 dias separada da troca. Seção da loja na página de privacidade. |
+| Legal | "Troca em 7 dias" descrevia errado o direito. Privacidade não falava da loja. O site não dizia quem vende. | Devolução em 7 dias separada da troca. Seção da loja na página de privacidade. Nome empresarial, CNPJ e endereço no rodapé, como pede o Decreto 7.962/2013. |
 
 ## Monte sua semana
 
@@ -128,44 +131,42 @@ Nada abaixo foi implementado.
 
 **Urgente, porque a loja já vende**
 
-1. **Dizer quem vende.** O Decreto 7.962/2013 pede nome empresarial, CNPJ e
-   endereço no site. Faltam os dados.
-2. **Direitos de uso das fotos**, por escrito, com o fornecedor.
-3. **Etiqueta das três peças:** foto por cor, para confirmar a composição. Depois,
+1. **Direitos de uso das fotos**, por escrito, com o fornecedor.
+2. **Etiqueta das três peças:** foto por cor, para confirmar a composição. Depois,
    corrigir a Nuvemshop com o "sim" do Guilherme.
-4. **Quem lê `contato@fleekauthority.com`.** A devolução depende dessa caixa.
+3. **Quem lê `contato@fleekauthority.com`.** A devolução depende dessa caixa.
    No contato do app, a página de privacidade ainda mostra um e-mail de sócio no
    domínio de outra empresa: trocar também?
 
 **Regras da venda**
 
-5. Quem paga o envio da devolução, e se há troca além dos 7 dias.
-6. Onde vale o "Frete grátis SP" que a cotação devolve.
-7. Se há desconto no Pix ou no boleto.
-8. Tabela de medidas oficial. A atual é provisória.
+4. Quem paga o envio da devolução, e se há troca além dos 7 dias.
+5. Onde vale o "Frete grátis SP" que a cotação devolve.
+6. Se há desconto no Pix ou no boleto.
+7. Tabela de medidas oficial. A atual é provisória.
 
 **Painel da Nuvemshop (só com aprovação do Guilherme)**
 
-9. Peso e medidas da polo: hoje são zero, e o frete pode sair errado.
-10. Gênero e faixa etária do Egípcio e da Polo, SKU, e cada foto ligada à cor.
-11. Fotos de detalhe das três peças e costas do Egípcio.
-12. Confirmar que comprar sem conta está liberado no checkout.
+8. Peso e medidas da polo: hoje são zero, e o frete pode sair errado.
+9. Gênero e faixa etária do Egípcio e da Polo, SKU, e cada foto ligada à cor.
+10. Fotos de detalhe das três peças e costas do Egípcio.
+11. Confirmar que comprar sem conta está liberado no checkout.
 
 **Endereço e busca**
 
-13. A loja antiga continua no Google com as mesmas peças. Definir a oficial.
-14. `PUBLIC_SITE_URL=https://fleekauthority.com` na Vercel.
-15. Cadastro no Google (Merchant Center), depois da composição confirmada.
-16. Monitor externo que avise os sócios se o catálogo cair.
+12. A loja antiga continua no Google com as mesmas peças. Definir a oficial.
+13. `PUBLIC_SITE_URL=https://fleekauthority.com` na Vercel.
+14. Cadastro no Google (Merchant Center), depois da composição confirmada.
+15. Monitor externo que avise os sócios se o catálogo cair.
 
 **Produto e marca**
 
-17. Texto próprio para as três peças, no lugar do que vem da Nuvemshop.
-18. Compra por assistentes: link de sacola pronta, com confirmação da pessoa, e
+16. Texto próprio para as três peças, no lugar do que vem da Nuvemshop.
+17. Compra por assistentes: link de sacola pronta, com confirmação da pessoa, e
     conferir se a porta de compra da Nuvemshop (MCP) responde para esta loja.
-19. Quem vem da loja só para provar pular o cadastro de estilo.
-20. Um botão e um logotipo só no app inteiro.
-21. Tela de erro própria também nas outras páginas do app.
+18. Quem vem da loja só para provar pular o cadastro de estilo.
+19. Um botão e um logotipo só no app inteiro.
+20. Tela de erro própria também nas outras páginas do app.
 
 ## Para outra PR
 

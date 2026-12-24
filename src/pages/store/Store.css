@@ -1845,6 +1845,13 @@ html:has(.store) {
     font-size: 14px;
 }
 
+.st-footer__seller {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    font-style: normal;
+}
+
 @media (min-width: 768px) {
     .st-footer__inner {
         grid-template-columns: 1fr auto;

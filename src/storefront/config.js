@@ -16,6 +16,17 @@ export const STORE_PATH = '/loja';
 export const STORE_CONTACT_EMAIL = 'contato@fleekauthority.com';
 export const STORE_NAME = 'Fleek Authority';
 
+/**
+ * Who sells: the company behind the store, as approved on 24/12/2026 for the
+ * store's footer. The law asks for the name, the CNPJ and the address on any
+ * site that sells (Decreto 7.962/2013, art. 2), so they close every store page.
+ */
+export const STORE_LEGAL = Object.freeze({
+    name: 'GLPV COMERCIO DE VESTUARIO LTDA',
+    cnpj: '58.580.091/0001-61',
+    address: 'Av. Paulista, 726, conj. 1202, Bela Vista, São Paulo/SP, CEP 01310-910',
+});
+
 /** Known products, in showcase order. Products published later still appear, after these. */
 export const PRODUCT_IDS = Object.freeze({
     egyptian: 212447909,

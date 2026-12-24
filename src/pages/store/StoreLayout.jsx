@@ -4,7 +4,7 @@ import { ShoppingBagOutlined } from '@mui/icons-material';
 import CartDrawer from '../../components/store/CartDrawer';
 import { useExperience } from '../../experience/ExperienceContext';
 import { StoreCartProvider, useStoreCart } from '../../storefront/StoreCartContext';
-import { STORE_CONTACT_EMAIL, STORE_NAME, STORE_PATH } from '../../storefront/config';
+import { STORE_CONTACT_EMAIL, STORE_LEGAL, STORE_NAME, STORE_PATH } from '../../storefront/config';
 import { anchorTarget, useBagInAddress } from '../../storefront/navigation';
 import { useReplaceServerText } from '../../storefront/serverText';
 import './Store.css';
@@ -47,6 +47,11 @@ function StoreFooter() {
                     <Link to="/">John Styles</Link>
                     <Link to="/privacy">Privacidade</Link>
                 </nav>
+                <address className="st-footer__legal st-footer__seller">
+                    <p>{STORE_LEGAL.name}</p>
+                    <p>CNPJ {STORE_LEGAL.cnpj}</p>
+                    <p>{STORE_LEGAL.address}</p>
+                </address>
                 <p className="st-footer__legal">
                     Pagamento, frete e checkout processados pela Nuvemshop.
                 </p>

@@ -61,6 +61,17 @@ afterEach(() => {
     delete Element.prototype.scrollIntoView;
 });
 
+describe('store footer', () => {
+    it.each(['/loja', MODAL, '/loja/nao-existe'])('says who sells and how to reach them on %s', async (path) => {
+        renderStore(path);
+        const footer = within(await screen.findByRole('contentinfo'));
+        expect(footer.getByText('GLPV COMERCIO DE VESTUARIO LTDA')).toBeInTheDocument();
+        expect(footer.getByText('CNPJ 58.580.091/0001-61')).toBeInTheDocument();
+        expect(footer.getByText('Av. Paulista, 726, conj. 1202, Bela Vista, São Paulo/SP, CEP 01310-910')).toBeInTheDocument();
+        expect(footer.getByRole('link', { name: 'contato@fleekauthority.com' })).toHaveAttribute('href', 'mailto:contato@fleekauthority.com');
+    });
+});
+
 describe('/loja', () => {
     it('shows the three pieces with real prices, a single h1 and the robots policy of the launch flag', async () => {
         renderStore('/loja');

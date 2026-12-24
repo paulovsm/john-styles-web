@@ -138,6 +138,20 @@ describe('/loja/:handle for a reader without JavaScript', () => {
     });
 });
 
+describe('who sells', () => {
+    const SELLER = 'GLPV COMERCIO DE VESTUARIO LTDA · CNPJ 58.580.091/0001-61 · Av. Paulista, 726, conj. 1202, Bela Vista, São Paulo/SP, CEP 01310-910';
+
+    it('closes every page without JavaScript, as the footer does on screen', async () => {
+        for (const handle of [undefined, MODAL, 'nao-existe']) expect((await open(handle)).text).toHaveTextContent(SELLER);
+        clearStorefrontCache();
+        vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, 502)));
+        const down = await open();
+        expect(down.code).toBe(503);
+        expect(down.text).toHaveTextContent(SELLER);
+        expect(linksIn(down.text)).toContainEqual(['contato@fleekauthority.com', 'mailto:contato@fleekauthority.com']);
+    });
+});
+
 describe('with the store API down', () => {
     it('answers 503 with no price, no stock and no product', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, 502)));
