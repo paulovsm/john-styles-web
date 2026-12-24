@@ -4,6 +4,7 @@ import UniversalLandingPage from './pages/UniversalLandingPage';
 import Loading from './components/common/Loading';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import AdminRoute from './components/common/AdminRoute';
+import StoreRouteError from './components/store/StoreRouteError';
 import { getCurrentExperience } from './experience/experience';
 
 // Only the landing page is bundled eagerly — it is the first paint for anonymous
@@ -84,9 +85,11 @@ const router = createBrowserRouter([
     {
         path: '/loja',
         element: withSuspense(<StoreLayout />),
+        // On the pages too, so a page that fails keeps the store's header and bag.
+        errorElement: <StoreRouteError />,
         children: [
-            { index: true, element: withSuspense(<StoreHomePage />) },
-            { path: ':handle', element: withSuspense(<StoreProductPage />) },
+            { index: true, element: withSuspense(<StoreHomePage />), errorElement: <StoreRouteError /> },
+            { path: ':handle', element: withSuspense(<StoreProductPage />), errorElement: <StoreRouteError /> },
         ],
     },
     {

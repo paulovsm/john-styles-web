@@ -19,6 +19,8 @@ html:has(.store) {
     --st-radius-control: 4px;
     --st-radius-card: 8px;
 
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     background: rgb(var(--c-bg));
     color: rgb(var(--c-content));
@@ -82,6 +84,7 @@ html:has(.store) {
 }
 
 .st-main {
+    flex: 1 0 auto;
     outline: none;
     padding-bottom: 48px;
 }
@@ -353,7 +356,8 @@ html:has(.store) {
     font-size: 16px;
 }
 
-.st-section__title + .st-grid,
+.st-section__title ~ .st-grid,
+.st-section__title + .st-error,
 .st-section__title + .st-faq,
 .st-section__lead + .st-guide,
 .st-section__lead + .st-panel {
@@ -1535,6 +1539,7 @@ html:has(.store) {
 .st-sheet-root {
     position: fixed;
     inset: 0;
+    display: block;
     z-index: 60;
     min-height: 0;
     background: transparent;

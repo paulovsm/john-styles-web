@@ -92,6 +92,18 @@ async function withContinueUrl(send, path) {
     }
 }
 
+/**
+ * Whether this visit began in the store, which sells without an account and
+ * so does not wait for the session. On phones that wait includes a script from
+ * Google: when it hangs, the store would stay blank. Everything that does need
+ * the session waits for `loading` by itself (ProtectedRoute, AdminRoute).
+ */
+function beganInStore() {
+    const { pathname } = window.location;
+    const page = pathname.slice(getCurrentExperience(pathname).basename.replace(/\/$/, '').length);
+    return page === '/loja' || page.startsWith('/loja/');
+}
+
 const AuthContext = createContext();
 
 export function useAuth() {
@@ -101,6 +113,7 @@ export function useAuth() {
 export function AuthProvider({ children }) {
     const [currentUser, setCurrentUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [opensAtOnce] = useState(beganInStore);
     // Firebase mutates the same User object on reload()/updateProfile(), which
     // React can't see; bumping this re-renders consumers with the fresh fields.
     const [, setUserRevision] = useState(0);
@@ -233,7 +246,7 @@ export function AuthProvider({ children }) {
 
     return (
         <AuthContext.Provider value={value}>
-            {!loading && children}
+            {(opensAtOnce || !loading) && children}
         </AuthContext.Provider>
     );
 }
