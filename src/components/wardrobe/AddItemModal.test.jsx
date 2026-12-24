@@ -7,11 +7,15 @@ import AddItemModal from './AddItemModal';
 const storageMocks = vi.hoisted(() => ({
     uploadImage: vi.fn(),
     uploadThumbnail: vi.fn(),
+    uploadOriginalImage: vi.fn(),
 }));
+const geminiMocks = vi.hoisted(() => ({ analyzeImage: vi.fn(), cleanUpPhoto: vi.fn() }));
 const imageMocks = vi.hoisted(() => ({
     compressImage: vi.fn((file) => Promise.resolve(file)),
     createWardrobeThumbnail: vi.fn(() => Promise.resolve(new File(['thumb'], 'thumb.webp', { type: 'image/webp' }))),
     cropImage: vi.fn((file) => Promise.resolve(file)),
+    fileFromUrl: vi.fn(),
+    flattenOnBackground: vi.fn(),
 }));
 // The area react-easy-crop would report for the user's framing.
 const CROP_AREA = vi.hoisted(() => ({ x: 12, y: 34, width: 200, height: 400 }));
@@ -43,7 +47,7 @@ vi.mock('react-i18next', () => ({
 // firebaseConfig, which calls getAuth() at import time and throws without
 // Firebase env vars (CI has none).
 vi.mock('../../contexts/UserProfileContext', () => ({ useUserProfileContext: () => ({ profile: {} }) }));
-vi.mock('../../services/api/geminiService', () => ({ geminiService: { analyzeImage: vi.fn() } }));
+vi.mock('../../services/api/geminiService', () => ({ geminiService: geminiMocks }));
 vi.mock('../../services/storage/firestoreService', () => ({ firestoreService: storageMocks }));
 vi.mock('../../utils/imageUtils', async (importOriginal) => ({
     ...(await importOriginal()),
@@ -226,5 +230,107 @@ describe('AddItemModal photo sources', () => {
         // Explicitly empty: updateItem spreads over the old item, so a missing
         // key would keep pointing at the old photo.
         expect(onSave.mock.calls[0][0]).toEqual(expect.objectContaining({ originalImageUrl: '' }));
+    });
+});
+
+describe('AddItemModal photo cleanup', () => {
+    const CLEAN = 'wardrobe.addModal.cleanUpPhoto';
+    const CLEAN_AGAIN = 'wardrobe.addModal.cleanUpPhotoAgain';
+    const RESTORE = 'wardrobe.addModal.restoreOriginalPhoto';
+    const SAVE = 'wardrobe.addModal.save';
+    const cleanedItem = {
+        id: 'blazer-1',
+        name: 'Blazer',
+        image: 'https://example.com/cleaned.jpg',
+        originalImageUrl: 'https://example.com/original.jpg',
+        type: 'blazer',
+        colors: [],
+        styles: [],
+    };
+    const otherItem = { ...cleanedItem, id: 'polo-1', name: 'Polo', image: 'https://example.com/polo.jpg', originalImageUrl: '', type: 'polo' };
+    const button = (name) => screen.getByRole('button', { name });
+    const shownPhoto = () => screen.getByRole('img', { name: 'wardrobe.addModal.previewAlt' }).getAttribute('src');
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        storageMocks.uploadImage.mockResolvedValue('https://example.com/new.jpg');
+        storageMocks.uploadThumbnail.mockResolvedValue('https://example.com/new-thumb.webp');
+        storageMocks.uploadOriginalImage.mockResolvedValue('https://example.com/new-original.jpg');
+        geminiMocks.cleanUpPhoto.mockResolvedValue('data:image/png;base64,AAAA');
+        imageMocks.flattenOnBackground.mockImplementation(async () => new File(['cleaned'], 'cleaned.jpg', { type: 'image/jpeg' }));
+        // Named after its URL, so a test can tell which photo reached the model.
+        imageMocks.fileFromUrl.mockImplementation(async (url) => new File([url], url, { type: 'image/jpeg' }));
+    });
+
+    it('cleans an already cleaned item again, from its stored original', async () => {
+        const user = userEvent.setup();
+        const onSave = vi.fn();
+        render(<AddItemModal isOpen item={cleanedItem} onClose={() => {}} onSave={onSave} />);
+        expect(button(RESTORE)).toBeEnabled();
+
+        await user.click(button(CLEAN_AGAIN));
+        await waitFor(() => expect(shownPhoto()).toMatch(/^data:/));
+
+        expect(geminiMocks.cleanUpPhoto).toHaveBeenCalledTimes(1);
+        const [source, type] = geminiMocks.cleanUpPhoto.mock.calls[0];
+        expect(source.name).toBe(cleanedItem.originalImageUrl);
+        expect(type).toBe('blazer');
+
+        await user.click(button(SAVE));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        // Still the photo the user took, and not uploaded over itself.
+        expect(onSave.mock.calls[0][0]).toEqual(expect.objectContaining({ originalImageUrl: cleanedItem.originalImageUrl }));
+        expect(storageMocks.uploadOriginalImage).not.toHaveBeenCalled();
+    });
+
+    it('starts over from the photo the user took every time a new photo is cleaned', async () => {
+        const user = userEvent.setup();
+        const taken = new File(['jpeg'], 'taken.jpg', { type: 'image/jpeg' });
+        render(<AddItemModal isOpen onClose={() => {}} onSave={() => {}} />);
+        await pickPhoto(user, taken);
+
+        await user.click(await screen.findByRole('button', { name: CLEAN }));
+        await user.click(await screen.findByRole('button', { name: CLEAN_AGAIN }));
+        await waitFor(() => expect(geminiMocks.cleanUpPhoto).toHaveBeenCalledTimes(2));
+
+        expect(geminiMocks.cleanUpPhoto.mock.calls.map(([source]) => source)).toEqual([taken, taken]);
+        await waitFor(() => expect(button(RESTORE)).toBeEnabled());
+    });
+
+    it('keeps the photo and both ways forward when cleaning again fails', async () => {
+        const user = userEvent.setup();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        geminiMocks.cleanUpPhoto.mockRejectedValue(new Error('model down'));
+        render(<AddItemModal isOpen item={cleanedItem} onClose={() => {}} onSave={() => {}} />);
+
+        await user.click(button(CLEAN_AGAIN));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('wardrobe.errors.cleanupFailed');
+        expect(shownPhoto()).toBe(cleanedItem.image);
+        expect(button(CLEAN_AGAIN)).toBeEnabled();
+        expect(button(RESTORE)).toBeEnabled();
+    });
+
+    it('does not put a late answer on the piece opened in the meantime', async () => {
+        const user = userEvent.setup();
+        let answer;
+        geminiMocks.cleanUpPhoto.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        const modal = (props) => <AddItemModal onClose={() => {}} onSave={() => {}} {...props} />;
+        const { rerender } = render(modal({ isOpen: true, item: cleanedItem }));
+
+        await user.click(button(CLEAN_AGAIN));
+        await waitFor(() => expect(geminiMocks.cleanUpPhoto).toHaveBeenCalledTimes(1));
+        rerender(modal({ isOpen: false, item: null }));
+        rerender(modal({ isOpen: true, item: otherItem }));
+        // Nor does the other piece look busy with a cleanup it never asked for.
+        expect(button(CLEAN)).toBeEnabled();
+
+        const applied = imageMocks.createWardrobeThumbnail.mock.calls.length;
+        answer('data:image/png;base64,AAAA');
+        await waitFor(() => expect(imageMocks.flattenOnBackground).toHaveBeenCalled());
+        await new Promise((resolve) => { setTimeout(resolve, 20); });
+
+        expect(imageMocks.createWardrobeThumbnail).toHaveBeenCalledTimes(applied);
+        expect(shownPhoto()).toBe(otherItem.image);
     });
 });

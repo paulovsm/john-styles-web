@@ -360,7 +360,7 @@
         },
         "analyze": {
           "title": "Deixe a IA ajudar",
-          "description": "Use Analisar com IA para preencher nome, categoria, cor e estilo como ponto de partida."
+          "description": "Use Preencher dados com IA para sugerir nome, categoria, cor e estilo como ponto de partida."
         },
         "review": {
           "title": "Revise e salve",
@@ -469,7 +469,7 @@
       "photoTip": "Fotografe uma única peça inteira, de frente, com boa iluminação e fundo simples.",
       "dragDrop": "ou arraste e solte",
       "fileTypes": "JPG, PNG ou WebP até 8MB",
-      "analyzeAI": "Analisar com IA",
+      "analyzeAI": "Preencher dados com IA",
       "processingPhoto": "Processando foto...",
       "previewAlt": "Prévia da peça selecionada",
       "name": "Nome",
@@ -487,20 +487,21 @@
       "cancel": "Cancelar",
       "save": "Salvar Item",
       "showAllTypes": "Ver todos os tipos",
-      "cleanUpPhoto": "Limpar fundo",
+      "cleanUpPhoto": "Padronizar foto",
+      "cleanUpPhotoAgain": "Padronizar de novo",
       "restoreOriginalPhoto": "Voltar à foto original",
-      "cleaningPhoto": "Limpando o fundo da foto...",
-      "cleanedPhotoHint": "Fundo limpo pela IA. A foto original fica guardada."
+      "cleaningPhoto": "Padronizando a foto...",
+      "cleanedPhotoHint": "Foto padronizada pela IA. A original fica guardada."
     },
     "errors": {
-      "limitReached": "Limite diário de análise atingido (5/5). Por favor, tente novamente amanhã.",
-      "analysisFailed": "Falha ao analisar a imagem. Tente novamente.",
+      "limitReached": "Limite diário desta função atingido. Por favor, tente novamente amanhã.",
+      "analysisFailed": "Não foi possível preencher os dados. Tente novamente.",
       "saveFailed": "Falha ao salvar o item. Tente novamente.",
       "typeRequired": "Selecione o tipo da peça antes de salvar.",
       "unsupportedImageType": "Formato não aceito. Use uma imagem JPG, PNG ou WebP.",
       "imageTooLarge": "A imagem ultrapassa 8 MB. Escolha um arquivo menor.",
       "imageProcessingFailed": "Não foi possível processar esta imagem. Tente outro arquivo JPG, PNG ou WebP.",
-      "cleanupFailed": "Não foi possível limpar o fundo. A foto original foi mantida.",
+      "cleanupFailed": "Não foi possível padronizar a foto. A foto atual foi mantida.",
       "restoreFailed": "Não foi possível voltar à foto original. Tente de novo."
     },
     "exploreSamples": "Explorar com peças de exemplo",
