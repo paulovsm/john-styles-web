@@ -360,7 +360,7 @@
         },
         "analyze": {
           "title": "Deja que la IA ayude",
-          "description": "Usa Analizar con IA para completar nombre, categoría, color y estilo como punto de partida."
+          "description": "Usa Completar datos con IA para sugerir nombre, categoría, color y estilo como punto de partida."
         },
         "review": {
           "title": "Revisa y guarda",
@@ -469,7 +469,7 @@
       "photoTip": "Fotografía una sola prenda completa, de frente, con buena iluminación y un fondo simple.",
       "dragDrop": "o arrastra y suelta",
       "fileTypes": "JPG, PNG o WebP hasta 8MB",
-      "analyzeAI": "Analizar con IA",
+      "analyzeAI": "Completar datos con IA",
       "processingPhoto": "Procesando foto...",
       "previewAlt": "Vista previa de la prenda seleccionada",
       "name": "Nombre",
@@ -487,20 +487,21 @@
       "cancel": "Cancelar",
       "save": "Guardar Artículo",
       "showAllTypes": "Ver todos los tipos",
-      "cleanUpPhoto": "Limpiar fondo",
+      "cleanUpPhoto": "Estandarizar foto",
+      "cleanUpPhotoAgain": "Estandarizar de nuevo",
       "restoreOriginalPhoto": "Volver a la foto original",
-      "cleaningPhoto": "Limpiando el fondo de la foto...",
-      "cleanedPhotoHint": "Fondo limpiado por la IA. Tu foto original se conserva."
+      "cleaningPhoto": "Estandarizando la foto...",
+      "cleanedPhotoHint": "Foto estandarizada por la IA. Tu original se conserva."
     },
     "errors": {
-      "limitReached": "Límite diario de análisis alcanzado (5/5). Por favor, inténtalo de nuevo mañana.",
-      "analysisFailed": "Error al analizar la imagen. Inténtalo de nuevo.",
+      "limitReached": "Límite diario de esta función alcanzado. Por favor, inténtalo de nuevo mañana.",
+      "analysisFailed": "No se pudieron completar los datos. Inténtalo de nuevo.",
       "saveFailed": "Error al guardar el artículo. Inténtalo de nuevo.",
       "typeRequired": "Selecciona el tipo de prenda antes de guardar.",
       "unsupportedImageType": "Formato no compatible. Usa una imagen JPG, PNG o WebP.",
       "imageTooLarge": "La imagen supera los 8 MB. Elige un archivo más pequeño.",
       "imageProcessingFailed": "No pudimos procesar esta imagen. Prueba con otro archivo JPG, PNG o WebP.",
-      "cleanupFailed": "No se pudo limpiar el fondo. Se mantuvo tu foto original.",
+      "cleanupFailed": "No se pudo estandarizar la foto. Se mantuvo la foto actual.",
       "restoreFailed": "No se pudo volver a la foto original. Inténtalo de nuevo."
     },
     "exploreSamples": "Explorar con prendas de ejemplo",

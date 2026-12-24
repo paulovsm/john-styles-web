@@ -360,7 +360,7 @@
         },
         "analyze": {
           "title": "Let AI help",
-          "description": "Use Analyze with AI to prefill the name, category, color and style as a starting point."
+          "description": "Use Fill in details with AI to get a suggested name, category, color and style as a starting point."
         },
         "review": {
           "title": "Review and save",
@@ -469,7 +469,7 @@
       "photoTip": "Photograph one complete piece from the front, in good light and against a simple background.",
       "dragDrop": "or drag and drop",
       "fileTypes": "JPG, PNG or WebP up to 8MB",
-      "analyzeAI": "Analyze with AI",
+      "analyzeAI": "Fill in details with AI",
       "processingPhoto": "Processing photo...",
       "previewAlt": "Preview of the selected item",
       "name": "Name",
@@ -487,20 +487,21 @@
       "cancel": "Cancel",
       "save": "Save Item",
       "showAllTypes": "Show all types",
-      "cleanUpPhoto": "Clean up background",
+      "cleanUpPhoto": "Standardize photo",
+      "cleanUpPhotoAgain": "Standardize again",
       "restoreOriginalPhoto": "Back to original photo",
-      "cleaningPhoto": "Cleaning up the background...",
-      "cleanedPhotoHint": "Background cleaned by AI. Your original photo is kept."
+      "cleaningPhoto": "Standardizing the photo...",
+      "cleanedPhotoHint": "Photo standardized by AI. Your original is kept."
     },
     "errors": {
-      "limitReached": "Daily analysis limit reached (5/5). Please try again tomorrow.",
-      "analysisFailed": "Failed to analyze the image. Please try again.",
+      "limitReached": "Daily limit for this feature reached. Please try again tomorrow.",
+      "analysisFailed": "Could not fill in the details. Please try again.",
       "saveFailed": "Failed to save the item. Please try again.",
       "typeRequired": "Select the garment type before saving.",
       "unsupportedImageType": "Unsupported format. Use a JPG, PNG or WebP image.",
       "imageTooLarge": "The image is larger than 8 MB. Choose a smaller file.",
       "imageProcessingFailed": "We could not process this image. Try another JPG, PNG or WebP file.",
-      "cleanupFailed": "Could not clean up the background. Your original photo was kept.",
+      "cleanupFailed": "Could not standardize the photo. The current photo was kept.",
       "restoreFailed": "Could not restore the original photo. Please try again."
     },
     "exploreSamples": "Explore with sample pieces",
