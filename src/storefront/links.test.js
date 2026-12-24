@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeProduct } from './catalog';
-import { choicePath, readChoice, readTryOnLink, tryOnPath, withChoice } from './links';
+import { choicePath, readChoice, withChoice } from './links';
 import { rawEgyptian, rawModal } from './__fixtures__/storefront';
 
 const modal = normalizeProduct(rawModal);
@@ -49,14 +49,5 @@ describe('addresses', () => {
         const [path, query] = choicePath(egyptian, { color: 'Azul Marinho', size: 'G' }).split('?');
         expect(path).toBe(`/loja/${egyptian.handle}`);
         expect(readChoice(egyptian, new URLSearchParams(query))).toEqual({ color: 'Azul Marinho', size: 'G', message: '' });
-    });
-
-    it('carries piece, color and size to the try-on, and reads them back', () => {
-        const path = tryOnPath(modal, { color: 'Azul Marinho', size: 'M' });
-        expect(path).toBe('/try-on?loja=camiseta-tech-modal-trabalho&cor=Azul+Marinho&tamanho=M');
-        expect(readTryOnLink(new URLSearchParams(path.split('?')[1])))
-            .toEqual({ handle: modal.handle, color: 'Azul Marinho', size: 'M' });
-        expect(tryOnPath(modal, { color: 'Preto', size: null })).toBe('/try-on?loja=camiseta-tech-modal-trabalho&cor=Preto');
-        expect(readTryOnLink(new URLSearchParams('foo=1'))).toBeNull();
     });
 });

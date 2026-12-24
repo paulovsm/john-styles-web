@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MarkEmailUnread } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useExperience } from '../experience/ExperienceContext';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import { authErrorMessage } from '../utils/authErrors';
+import { afterSignIn, keepTryOn, readTryOnLink } from '../storefront/tryOnLink';
 
 // Firebase throttles verification emails; a short client-side cooldown keeps
 // impatient double taps from turning into auth/too-many-requests.
@@ -27,6 +28,7 @@ export default function VerifyEmailPage() {
         logout,
     } = useAuth();
     const navigate = useNavigate();
+    const { search } = useLocation();
     const { t } = useTranslation();
     const experience = useExperience();
 
@@ -82,7 +84,7 @@ export default function VerifyEmailPage() {
         try {
             const verified = await refreshEmailVerification();
             if (verified) {
-                navigate('/dashboard', { replace: true });
+                navigate(afterSignIn(search), { replace: true });
             } else if (!silent) {
                 setNotice(t('auth.verify.notYet', 'Ainda não identificamos a confirmação. Abra o link do e-mail e tente de novo.'));
             }
@@ -92,7 +94,7 @@ export default function VerifyEmailPage() {
             if (silent) silentCheckInFlight.current = false;
             else setChecking(false);
         }
-    }, [refreshEmailVerification, navigate, t]);
+    }, [refreshEmailVerification, navigate, search, t]);
 
     // Coming back from the mail app is the moment the link was most likely opened.
     useEffect(() => {
@@ -107,8 +109,8 @@ export default function VerifyEmailPage() {
         };
     }, [check]);
 
-    if (!currentUser) return <Navigate to="/login" replace />;
-    if (!needsEmailVerification) return <Navigate to="/dashboard" replace />;
+    if (!currentUser) return <Navigate to={keepTryOn('/login', search)} replace />;
+    if (!needsEmailVerification) return <Navigate to={afterSignIn(search)} replace />;
 
     async function resend() {
         setSending(true);
@@ -126,7 +128,7 @@ export default function VerifyEmailPage() {
 
     async function switchAccount() {
         await logout();
-        navigate('/login', { replace: true });
+        navigate(keepTryOn('/login', search), { replace: true });
     }
 
     const rounded = experience.isUniversal ? 'rounded' : 'rounded-full';
@@ -146,6 +148,9 @@ export default function VerifyEmailPage() {
                     <p className="mt-2 text-xs text-grey-medium">
                         {t('auth.verify.spamHint', 'Não encontrou? Confira as pastas de spam e promoções.')}
                     </p>
+                    {readTryOnLink(search) && (
+                        <p className="mt-3 text-sm text-grey-dark">{t('tryOn.store.verifyEmail')}</p>
+                    )}
                 </div>
 
                 {shownError && (

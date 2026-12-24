@@ -553,7 +553,31 @@
     "placeholderNeedsItem": "Falta escolher uma peça do guarda-roupa.",
     "placeholderNeedsPhoto": "Falta enviar uma foto sua de corpo inteiro.",
     "placeholderReady": "Toque em Gerar para ver o resultado.",
-    "placeholderTitle": "Seu look aparece aqui"
+    "placeholderTitle": "Seu look aparece aqui",
+    "store": {
+      "title": "Veja esta peça em você",
+      "description": "A peça da loja já está escolhida. Confirme a sua foto e gere a imagem.",
+      "piece": "Peça escolhida na loja",
+      "loading": "Buscando a peça na loja...",
+      "change": "Trocar na loja",
+      "unavailable": "Esta peça não está disponível para prova agora.",
+      "seeStore": "Ver as peças da loja",
+      "error": "A loja não respondeu agora. Sua escolha continua guardada nesta página.",
+      "retry": "Tentar de novo",
+      "photo": "Sua foto",
+      "photoHint": "Vamos usar esta foto. Para trocar, escolha outra de corpo inteiro, de frente.",
+      "changePhoto": "Trocar foto",
+      "choosePhoto": "Escolher minha foto",
+      "generate": "Gerar prova com esta foto",
+      "placeholder": "Confirme a sua foto e toque em gerar.",
+      "note": "A imagem é uma simulação de estilo: não mede tamanho nem caimento.",
+      "buy": "Comprar esta peça",
+      "signInTitle": "Entre para provar a peça em você",
+      "signInDescription": "O provador precisa de uma conta. Depois de entrar, você volta direto para a peça que escolheu.",
+      "backToStore": "Voltar para a loja",
+      "verifyEmail": "Depois de confirmar, você volta para a peça que escolheu na loja.",
+      "onboarding": "Depois deste cadastro, você volta para a peça que escolheu na loja."
+    }
   },
   "history": {
     "title": "Histórico de Interações",

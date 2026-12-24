@@ -22,6 +22,15 @@ describe('buildTryOnPrompt', () => {
         expect(prompt).toContain('Additional request from the user: deixe a polo verde');
     });
 
+    it('takes only the garment from a store photo, which shows another person', () => {
+        const prompt = buildTryOnPrompt({ items: [{ ...polo, wornInPhoto: true }] });
+
+        expect(prompt).toContain('take only that garment from it');
+        expect(prompt).toContain('never the face, body, pose, trousers or background of that person');
+        // A wardrobe photo shows the garment alone: nothing changes for it.
+        expect(buildTryOnPrompt({ items: [polo] })).not.toContain('another person');
+    });
+
     it('omits the dressing clause when nothing is selected', () => {
         const prompt = buildTryOnPrompt({ items: [], customRequest: 'um blazer bege' });
 

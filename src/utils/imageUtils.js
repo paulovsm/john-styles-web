@@ -134,6 +134,18 @@ const withExtensionFor = (name, mimeType) => {
 };
 
 /**
+ * JPEG has no transparency and encodes it as BLACK, so a cut-out garment (a
+ * store photo, a PNG the person uploaded) would become a shirt on a black
+ * rectangle. Painting underneath leaves opaque photos untouched.
+ */
+const paintBackdrop = (canvas, color = CATALOGUE_BACKGROUND) => {
+    const context = canvas.getContext('2d');
+    context.globalCompositeOperation = 'destination-over';
+    context.fillStyle = color;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+};
+
+/**
  * Encodes the canvas, falling back to JPEG when the browser refuses the format
  * we asked for. Every WebKit browser — so every iPhone, plus Safari on desktop
  * — ignores a webp request in toBlob and silently hands back a PNG. Failing
@@ -142,9 +154,11 @@ const withExtensionFor = (name, mimeType) => {
  * extension of the bytes actually produced.
  */
 const canvasToFile = async (canvas, name, mimeType, quality) => {
+    if (mimeType === FALLBACK_MIME_TYPE) paintBackdrop(canvas);
     let blob = await canvasToBlob(canvas, mimeType, quality);
 
     if (blob && blob.type !== mimeType && mimeType !== FALLBACK_MIME_TYPE) {
+        paintBackdrop(canvas);
         blob = (await canvasToBlob(canvas, FALLBACK_MIME_TYPE, quality)) || blob;
     }
 

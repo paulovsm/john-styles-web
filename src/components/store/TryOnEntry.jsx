@@ -5,7 +5,7 @@ import StoreSheet from './StoreSheet';
 import { useAuth } from '../../contexts/AuthContext';
 import { imageForColor, imageSources } from '../../storefront/catalog';
 import { displayName } from '../../storefront/config';
-import { tryOnPath } from '../../storefront/links';
+import { tryOnPath } from '../../storefront/tryOnLink';
 
 function EntryText() {
     return (
@@ -30,7 +30,7 @@ export default function TryOnEntry({ product, color, size }) {
     const [open, setOpen] = useState(false);
     // The store never waits for the session, so until it is known this is the visitor's version.
     const signedIn = Boolean(useAuth()?.currentUser);
-    const path = tryOnPath(product, { color, size });
+    const path = tryOnPath({ handle: product.handle, color, size });
 
     if (signedIn) {
         return <Link className="st-tryon" to={path}><EntryText /></Link>;

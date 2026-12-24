@@ -1,4 +1,7 @@
 const IDENTITY_INSTRUCTION = "Keep this person's appearance exactly as shown in the image.";
+// Store photos show the garment on a model. Without this the result borrows
+// from them: another face, their trousers, their pose.
+const WORN_REFERENCE_INSTRUCTION = 'The reference photo of the item shows another person wearing it: take only that garment from it (color, fabric, collar, sleeves), never the face, body, pose, trousers or background of that person. Change only the upper-body garment and keep the rest of the outfit as it is.';
 const QUALITY_INSTRUCTION = 'Maintain photorealistic quality, natural lighting, and the original photo composition. The clothing items should fit naturally on the person.';
 
 /**
@@ -40,7 +43,9 @@ export function buildTryOnPrompt({ items = [], customRequest = '' } = {}) {
         ? ` Dress person with the following items: ${itemsDescription}. Replace the current outfit if needed.`
         : '';
 
-    const base = `${IDENTITY_INSTRUCTION}${dressing} ${QUALITY_INSTRUCTION}`;
+    const reference = items.some((item) => item.wornInPhoto) ? ` ${WORN_REFERENCE_INSTRUCTION}` : '';
+
+    const base = `${IDENTITY_INSTRUCTION}${dressing}${reference} ${QUALITY_INSTRUCTION}`;
 
     return trimmed
         ? `${base} Additional request from the user: ${replacePlaceholders(trimmed, items)}`

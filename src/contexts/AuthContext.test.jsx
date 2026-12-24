@@ -88,6 +88,21 @@ describe('AuthContext email/password', () => {
         expect(ctx.current.verificationSentAt).toEqual(expect.any(Number));
     });
 
+    it('puts the store piece in the confirmation link, which opens in another tab', async () => {
+        window.history.replaceState(null, '', '/login?loja=camiseta-tech-modal-trabalho&cor=Preto&tamanho=G');
+        const user = passwordUser();
+        fb.createUserWithEmailAndPassword.mockResolvedValue({ user });
+        fb.sendEmailVerification.mockResolvedValue();
+        const ctx = renderAuth();
+
+        await act(() => ctx.current.signUpWithEmail('ana@example.com', 'secret1'));
+        window.history.replaceState(null, '', '/');
+
+        expect(fb.sendEmailVerification).toHaveBeenCalledWith(user, {
+            url: `${window.location.origin}/verify-email?loja=camiseta-tech-modal-trabalho&cor=Preto&tamanho=G`,
+        });
+    });
+
     it('keeps the new account when the confirmation email fails, and reports it', async () => {
         const sendError = Object.assign(new Error('quota'), { code: 'auth/too-many-requests' });
         fb.createUserWithEmailAndPassword.mockResolvedValue({ user: passwordUser() });

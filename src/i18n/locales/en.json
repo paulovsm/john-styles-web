@@ -553,7 +553,31 @@
     "placeholderNeedsItem": "One thing left: pick an item from your wardrobe.",
     "placeholderNeedsPhoto": "One thing left: upload a full-body photo.",
     "placeholderReady": "Tap Generate to see the result.",
-    "placeholderTitle": "Your look shows up here"
+    "placeholderTitle": "Your look shows up here",
+    "store": {
+      "title": "See this piece on you",
+      "description": "The piece from the store is already chosen. Confirm your photo and generate the image.",
+      "piece": "Piece chosen in the store",
+      "loading": "Getting the piece from the store...",
+      "change": "Change it in the store",
+      "unavailable": "This piece can't be tried on right now.",
+      "seeStore": "See the pieces in the store",
+      "error": "The store didn't answer just now. Your choice is still saved on this page.",
+      "retry": "Try again",
+      "photo": "Your photo",
+      "photoHint": "We'll use this photo. To change it, pick another one, full body and facing forward.",
+      "changePhoto": "Change photo",
+      "choosePhoto": "Choose my photo",
+      "generate": "Generate with this photo",
+      "placeholder": "Confirm your photo and tap generate.",
+      "note": "The image simulates the style: it doesn't measure size or fit.",
+      "buy": "Buy this piece",
+      "signInTitle": "Sign in to try the piece on",
+      "signInDescription": "The try-on needs an account. Once you sign in, you go straight back to the piece you chose.",
+      "backToStore": "Back to the store",
+      "verifyEmail": "Once you confirm, you go back to the piece you chose in the store.",
+      "onboarding": "After this short setup, you go back to the piece you chose in the store."
+    }
   },
   "history": {
     "title": "Interaction History",

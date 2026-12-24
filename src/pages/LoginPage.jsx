@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Google, Facebook, Apple, DarkMode, LightMode, Visibility, VisibilityOff } from '@mui/icons-material';
 import { useTheme } from '../contexts/ThemeContext';
@@ -9,6 +9,7 @@ import JohnSignature from '../components/common/JohnSignature';
 import { useExperience } from '../experience/ExperienceContext';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import { authErrorMessage } from '../utils/authErrors';
+import { afterSignIn, keepTryOn, readTryOnLink, storePagePath } from '../storefront/tryOnLink';
 
 // Firebase's own minimum; checked here too so the user gets the message
 // before a round trip.
@@ -27,6 +28,9 @@ export default function LoginPage() {
         needsEmailVerification,
     } = useAuth();
     const navigate = useNavigate();
+    const { search } = useLocation();
+    // Set when the person is on the way from the store to the try-on.
+    const storePiece = readTryOnLink(search);
     const { t } = useTranslation();
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -47,9 +51,9 @@ export default function LoginPage() {
 
     React.useEffect(() => {
         if (currentUser) {
-            navigate(needsEmailVerification ? '/verify-email' : '/dashboard', { replace: true });
+            navigate(needsEmailVerification ? keepTryOn('/verify-email', search) : afterSignIn(search), { replace: true });
         }
-    }, [currentUser, needsEmailVerification, navigate]);
+    }, [currentUser, needsEmailVerification, navigate, search]);
 
     function switchMode(next) {
         setMode(next);
@@ -121,7 +125,7 @@ export default function LoginPage() {
             // In an in-app webview this is a redirect: the browser navigates
             // away and the session is picked up by getRedirectResult /
             // onAuthStateChanged instead.
-            navigate('/dashboard');
+            navigate(afterSignIn(search), { replace: true });
         } catch (err) {
             console.error(err);
             // Raw Firebase messages are English and unhelpful; map the ones a
@@ -153,11 +157,16 @@ export default function LoginPage() {
                         <JohnSignature className="mt-6 justify-center text-left" />
                     )}
                     <h1 className="mt-6 text-2xl sm:text-3xl font-serif font-bold text-brand-navy">
-                        {experience.isUniversal ? t('experienceV2.auth.title') : t('app.name')}
+                        {storePiece ? t('tryOn.store.signInTitle') : experience.isUniversal ? t('experienceV2.auth.title') : t('app.name')}
                     </h1>
                     <p className="mt-2 text-sm text-grey-medium">
-                        {experience.isUniversal ? t('experienceV2.auth.description') : t('app.tagline')}
+                        {storePiece ? t('tryOn.store.signInDescription') : experience.isUniversal ? t('experienceV2.auth.description') : t('app.tagline')}
                     </p>
+                    {storePiece && (
+                        <Link to={storePagePath(storePiece)} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-navy underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy">
+                            {t('tryOn.store.backToStore')}
+                        </Link>
+                    )}
                 </div>
 
                 {error && (

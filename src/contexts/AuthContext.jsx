@@ -15,6 +15,7 @@ import i18n from 'i18next';
 import { auth, googleProvider, facebookProvider, appleProvider } from '../services/auth/firebaseConfig';
 import { needsEmailVerification } from '../utils/userIdentity';
 import { getCurrentExperience } from '../experience/experience';
+import { keepTryOn } from '../storefront/tryOnLink';
 
 /**
  * iOS Safari partitions the storage of the firebaseapp.com auth domain, so the
@@ -68,7 +69,9 @@ function continueSettings(path) {
     if (typeof window === 'undefined' || !window.location?.origin) return undefined;
     // Keep the preview (/teste-novo-app) inside the preview after the link.
     const base = getCurrentExperience().basename.replace(/\/$/, '');
-    return { url: `${window.location.origin}${base}${path}` };
+    // The link opens in another tab or browser: a store piece on its way to
+    // the try-on only gets there if it is in the address.
+    return { url: `${window.location.origin}${base}${keepTryOn(path, window.location.search)}` };
 }
 
 /**

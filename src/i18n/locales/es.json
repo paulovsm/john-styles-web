@@ -553,7 +553,31 @@
     "placeholderNeedsItem": "Falta elegir una prenda del armario.",
     "placeholderNeedsPhoto": "Falta subir una foto tuya de cuerpo entero.",
     "placeholderReady": "Toca Generar para ver el resultado.",
-    "placeholderTitle": "Tu look aparece aquí"
+    "placeholderTitle": "Tu look aparece aquí",
+    "store": {
+      "title": "Mira esta prenda en ti",
+      "description": "La prenda de la tienda ya está elegida. Confirma tu foto y genera la imagen.",
+      "piece": "Prenda elegida en la tienda",
+      "loading": "Buscando la prenda en la tienda...",
+      "change": "Cambiar en la tienda",
+      "unavailable": "Esta prenda no está disponible para la prueba ahora.",
+      "seeStore": "Ver las prendas de la tienda",
+      "error": "La tienda no respondió ahora. Tu elección sigue guardada en esta página.",
+      "retry": "Intentar de nuevo",
+      "photo": "Tu foto",
+      "photoHint": "Vamos a usar esta foto. Para cambiarla, elige otra de cuerpo entero, de frente.",
+      "changePhoto": "Cambiar foto",
+      "choosePhoto": "Elegir mi foto",
+      "generate": "Generar prueba con esta foto",
+      "placeholder": "Confirma tu foto y toca generar.",
+      "note": "La imagen es una simulación de estilo: no mide talla ni calce.",
+      "buy": "Comprar esta prenda",
+      "signInTitle": "Entra para probarte la prenda",
+      "signInDescription": "El probador necesita una cuenta. Después de entrar, vuelves directo a la prenda que elegiste.",
+      "backToStore": "Volver a la tienda",
+      "verifyEmail": "Después de confirmar, vuelves a la prenda que elegiste en la tienda.",
+      "onboarding": "Después de este registro, vuelves a la prenda que elegiste en la tienda."
+    }
   },
   "history": {
     "title": "Historial de Interacciones",

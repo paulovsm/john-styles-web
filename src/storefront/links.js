@@ -2,9 +2,9 @@ import { defaultColor, findVariant, purchasableColors } from './catalog.js';
 import { STORE_PATH } from './config.js';
 
 /**
- * Addresses of the store that carry a choice: a product page with its color
- * and size, and the try-on opened from it. Pure, and shared with the server
- * (api/store-page.js), so nothing here touches `window`.
+ * Addresses of a product page, with or without a color and size chosen. Pure,
+ * and shared with the server (api/store-page.js), so nothing here touches
+ * `window`. The address of the try-on is in tryOnLink.js.
  */
 
 export function productPath(product) {
@@ -56,18 +56,4 @@ export function readChoice(product, params) {
     return isSold(variant.color)
         ? { color: variant.color, size: null, message: `${name} esgotou. Escolha outro tamanho ou cor.` }
         : { ...start, message: `${name} esgotou. Estas são as cores disponíveis.` };
-}
-
-/** Deep link from a product page to the try-on, with the piece already chosen. */
-export function tryOnPath(product, { color, size } = {}) {
-    const params = new URLSearchParams({ loja: product.handle });
-    if (color) params.set('cor', color);
-    if (size) params.set('tamanho', size);
-    return `/try-on?${params}`;
-}
-
-/** Reads `tryOnPath` back; null when the try-on was not opened from the store. */
-export function readTryOnLink(params) {
-    const handle = params.get('loja');
-    return handle ? { handle, color: params.get('cor'), size: params.get('tamanho') } : null;
 }
