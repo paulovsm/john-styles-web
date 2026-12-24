@@ -7,7 +7,7 @@ import WeekBuilder from '../../components/store/WeekBuilder';
 import JohnSignature from '../../components/common/JohnSignature';
 import { ShowcaseSkeleton, StoreError } from '../../components/store/StoreStatus';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
-import { TRUST_POINTS } from '../../storefront/config';
+import { STORE_HOME_HEADING, STORE_HOME_LEAD, TRUST_POINTS } from '../../storefront/config';
 import { anchorTarget, useFocusOnArrival } from '../../storefront/navigation';
 import { storeHomeMeta } from '../../storefront/seo';
 import { useStoreProducts } from '../../storefront/useCatalog';
@@ -40,11 +40,8 @@ export default function StoreHomePage() {
         <main id="main-content" tabIndex={-1} className="st-main">
             <section className="st-hero st-shell" aria-labelledby="loja-titulo">
                 <p className="st-eyebrow">Loja Fleek Authority</p>
-                <h1 ref={titleRef} tabIndex={-1} id="loja-titulo" className="st-hero__title">Básicos que resolvem a semana de trabalho</h1>
-                <p className="st-hero__lead">
-                    Camisetas e polo masculinas para o escritório, a reunião e o caminho entre os dois.
-                    Escolha a peça, acerte o tamanho e monte a semana.
-                </p>
+                <h1 ref={titleRef} tabIndex={-1} id="loja-titulo" className="st-hero__title">{STORE_HOME_HEADING}</h1>
+                <p className="st-hero__lead">{STORE_HOME_LEAD}</p>
                 <a className="st-btn st-btn--primary st-hero__cta" href="#pecas">Ver as peças</a>
             </section>
 

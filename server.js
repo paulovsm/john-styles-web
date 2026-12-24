@@ -27,7 +27,27 @@ const wrapHandler = (handler) => async (req, res) => {
 
 // Dynamically register every api/*.js file as /api/<name>, mirroring Vercel's
 // file-based routing. Files prefixed with `_` are shared helpers, not routes.
-const apiDir = join(dirname(fileURLToPath(import.meta.url)), 'api');
+const root = dirname(fileURLToPath(import.meta.url));
+const apiDir = join(root, 'api');
+
+/**
+ * The page rewrites of vercel.json that lead to a function (/loja, /blog,
+ * /sitemap.xml…), so there is one list for Vercel and for this server. Rules
+ * with a pattern (`(.*)`) stay out: the auth proxy and the SPA fallback.
+ */
+function registerRewrites() {
+    const { rewrites } = JSON.parse(fs.readFileSync(join(root, 'vercel.json'), 'utf8'));
+    rewrites
+        .filter(({ source, destination }) => destination.startsWith('/api/') && !source.includes('('))
+        .forEach(({ source, destination }) => {
+            app.all(source, (req, _res, next) => {
+                const target = destination.replace(/:(\w+)/g, (_, name) => encodeURIComponent(req.params[name]));
+                const query = req.url.split('?')[1];
+                req.url = query ? `${target}${target.includes('?') ? '&' : '?'}${query}` : target;
+                next();
+            });
+        });
+}
 
 async function registerRoutes() {
     const files = fs
@@ -45,6 +65,7 @@ async function registerRoutes() {
     }
 }
 
+registerRewrites();
 registerRoutes().then(() => {
     app.listen(PORT, () => {
         console.log(`Server running on http://localhost:${PORT}`);

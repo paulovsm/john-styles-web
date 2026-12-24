@@ -207,6 +207,7 @@ function normalizeVariant(variant, colorIndex, sizeIndex) {
     return {
         id: variant.id,
         productId: variant.product_id,
+        sku: variant.sku || null,
         color: values[colorIndex] ?? null,
         size: values[sizeIndex] ?? null,
         values,
@@ -220,6 +221,12 @@ function normalizeVariant(variant, colorIndex, sizeIndex) {
         imageId: variant.image_id ?? null,
         position: Number(variant.position) || 0,
     };
+}
+
+/** What every variant that fills `field` agrees on; null when none does, or they differ. */
+function sharedValue(variants, field) {
+    const values = new Set(variants.map((variant) => variant?.[field]).filter(Boolean));
+    return values.size === 1 ? [...values][0] : null;
 }
 
 /**
@@ -237,7 +244,8 @@ export function normalizeProduct(raw) {
     const others = attributes.map((_, index) => index).filter((index) => index !== colorIndex);
     const sizeIndex = namedSize >= 0 || others.length !== 1 ? namedSize : others[0];
 
-    const variants = (Array.isArray(raw.variants) ? raw.variants : [])
+    const rawVariants = Array.isArray(raw.variants) ? raw.variants : [];
+    const variants = rawVariants
         .filter((variant) => variant && variant.visible !== false)
         .map((variant) => normalizeVariant(variant, colorIndex, sizeIndex))
         .sort((a, b) => a.position - b.position);
@@ -286,6 +294,8 @@ export function normalizeProduct(raw) {
         brand: raw.brand || 'Fleek Authority',
         description: paragraphs,
         composition: decidedComposition(raw.id, composition),
+        gender: sharedValue(rawVariants, 'gender'),
+        ageGroup: sharedValue(rawVariants, 'age_group'),
         categories: (Array.isArray(raw.categories) ? raw.categories : [])
             .map((category) => ({ id: category.id, name: category.name, handle: category.handle })),
         attributes: { color: attributes[colorIndex] || 'Cor', size: attributes[sizeIndex] || 'Tamanho' },

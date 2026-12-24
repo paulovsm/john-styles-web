@@ -46,12 +46,16 @@ export default function useDocumentMeta({
     modifiedAt,
     author,
     structuredData,
+    // While the page does not know what it is about yet, leave the head alone:
+    // a server-rendered page already arrived with the right one.
+    pending = false,
 }) {
     const serializedStructuredData = structuredData
         ? JSON.stringify(structuredData).replaceAll('<', '\\u003c')
         : '';
 
     useEffect(() => {
+        if (pending) return;
         if (title) document.title = title;
         document.documentElement.lang = language;
 
@@ -101,6 +105,7 @@ export default function useDocumentMeta({
         imageAlt,
         language,
         modifiedAt,
+        pending,
         publishedAt,
         robots,
         serializedStructuredData,

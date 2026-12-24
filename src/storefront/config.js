@@ -61,24 +61,37 @@ export const PHOTO_VIEWS = Object.freeze({
     1350901329: { color: 'Azul Marinho', view: 'costas' },
 });
 
+/** Opening of the store home, on screen and in the text the server writes for readers without JavaScript. */
+export const STORE_HOME_HEADING = 'Básicos que resolvem a semana de trabalho';
+export const STORE_HOME_LEAD = 'Camisetas e polo masculinas para o escritório, a reunião e o caminho entre os dois. Escolha a peça, acerte o tamanho e monte a semana.';
+
 /**
- * Short display name and one line of use per product. A product without an
- * entry falls back to the API name and shows no "use" line.
+ * What the team writes about each product: a short display name, one line of
+ * use, what the piece is in plain words, and the title search engines show
+ * (people search for "camiseta algodão egípcio masculina", not for the short
+ * name). A product without an entry falls back to the API name and shows no
+ * "use" or "type" line.
  */
 export const PRODUCT_EDITORIAL = Object.freeze({
     [PRODUCT_IDS.egyptian]: {
         displayName: 'Camiseta Algodão Egípcio',
         shortLabel: 'Algodão Egípcio',
+        kind: 'Camiseta masculina para trabalho',
+        searchTitle: 'Camiseta Algodão Egípcio Masculina',
         use: 'Caimento estruturado e toque suave: a camiseta que segura uma reunião importante.',
     },
     [PRODUCT_IDS.modal]: {
         displayName: 'Camiseta Tech Modal',
         shortLabel: 'Tech Modal',
+        kind: 'Camiseta masculina para trabalho',
+        searchTitle: 'Camiseta Tech Modal Masculina para Trabalho',
         use: 'Leve e respirável: atravessa deslocamento, agenda cheia e fim de dia.',
     },
     [PRODUCT_IDS.polo]: {
         displayName: 'Polo Piquet Pima Lisa',
         shortLabel: 'Polo Pima',
+        kind: 'Polo masculina para trabalho',
+        searchTitle: 'Polo Masculina de Algodão Pima Piquet',
         use: 'A gola que sobe um degrau de formalidade sem chegar à camisa.',
     },
 });
@@ -94,6 +107,10 @@ export function shortLabel(product) {
 
 export function productUse(product) {
     return PRODUCT_EDITORIAL[product?.id]?.use || '';
+}
+
+export function productKind(product) {
+    return PRODUCT_EDITORIAL[product?.id]?.kind || '';
 }
 
 /** "Camiseta Tech Modal em preto, costas". Names the color only when it is known. */
@@ -147,6 +164,9 @@ export const TRUST_POINTS = Object.freeze([
     { id: 'shipping', title: 'Frete pelo CEP', text: 'Calcule prazo e valor na página de cada peça.' },
 ]);
 
+/** Questions repeated on every product page, before buying. */
+export const PRODUCT_FAQ_IDS = Object.freeze(['troca', 'prazo', 'cuidados']);
+
 /**
  * FAQ. Statements here are policy and stay provisional until the Fleek team
  * signs each one off (docs/loja-headless-prototipo.md). The law gives seven
@@ -178,6 +198,11 @@ export const STORE_FAQ = Object.freeze([
         id: 'cuidados',
         question: 'Como lavar para durar?',
         answer: 'Siga a etiqueta da peça. Em geral, lave do avesso, em água fria e sem alvejante, e seque à sombra. Evite a secadora: o calor desgasta o elastano da malha.',
+    },
+    {
+        id: 'assistente',
+        question: 'Posso comprar com a ajuda de um assistente de IA?',
+        answer: 'Pode. Preço, estoque e frete aparecem sem login, e cada cor e tamanho tem um link próprio, que abre a peça já escolhida. Você confere e paga no checkout da Nuvemshop.',
     },
     {
         id: 'contato',

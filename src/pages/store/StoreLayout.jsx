@@ -6,6 +6,7 @@ import { useExperience } from '../../experience/ExperienceContext';
 import { StoreCartProvider, useStoreCart } from '../../storefront/StoreCartContext';
 import { STORE_CONTACT_EMAIL, STORE_NAME, STORE_PATH } from '../../storefront/config';
 import { anchorTarget, useBagInAddress } from '../../storefront/navigation';
+import { useReplaceServerText } from '../../storefront/serverText';
 import './Store.css';
 
 function StoreHeader() {
@@ -86,6 +87,7 @@ function useRestoreRobotsOnLeave() {
 }
 
 export default function StoreLayout() {
+    useReplaceServerText();
     useRestoreRobotsOnLeave();
     return (
         <StoreCartProvider panel={useBagInAddress()}>

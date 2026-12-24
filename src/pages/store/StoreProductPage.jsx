@@ -10,11 +10,11 @@ import VariantPicker from '../../components/store/VariantPicker';
 import { StoreError } from '../../components/store/StoreStatus';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
 import { findVariant, galleryFor } from '../../storefront/catalog';
-import { STORE_PATH, TSHIRT_IDS, displayName, productUse } from '../../storefront/config';
+import { PRODUCT_FAQ_IDS, STORE_PATH, TSHIRT_IDS, displayName, productKind, productUse } from '../../storefront/config';
 import { costPerUse, formatPrice } from '../../storefront/format';
 import { readChoice, withChoice } from '../../storefront/links';
 import { scrollToMiddle, useFocusOnArrival } from '../../storefront/navigation';
-import { STORE_ROBOTS, productPageMeta } from '../../storefront/seo';
+import { missingProductMeta, productPageMeta, storeUnavailableMeta } from '../../storefront/seo';
 import { useStoreCart } from '../../storefront/StoreCartContext';
 import { useStoreProduct, useStoreProducts } from '../../storefront/useCatalog';
 
@@ -59,6 +59,7 @@ function ProductDetail({ product, related }) {
     const price = variant?.price ?? product.priceMin;
     const compareAt = variant?.compareAtPrice ?? null;
     const perUse = costPerUse(price);
+    const specs = [['Tipo', productKind(product)], ['Composição', product.composition]].filter(([, value]) => value);
     // Shipping is quoted per piece: before a size is chosen, the first one in stock in the color answers.
     const quoted = variant?.available ? variant : product.variants.find((entry) => entry.color === color && entry.available);
 
@@ -183,16 +184,18 @@ function ProductDetail({ product, related }) {
 
                     <TryOnEntry product={product} color={color} size={size} />
 
-                    {(product.description.length > 0 || product.composition) && (
+                    {(product.description.length > 0 || specs.length > 0) && (
                         <section className="st-product__section" aria-labelledby="descricao-titulo">
                             <h2 id="descricao-titulo" className="st-product__subtitle">Sobre a peça</h2>
                             {product.description.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-                            {product.composition && (
+                            {specs.length > 0 && (
                                 <dl className="st-specs">
-                                    <div className="st-specs__row">
-                                        <dt>Composição</dt>
-                                        <dd>{product.composition}</dd>
-                                    </div>
+                                    {specs.map(([label, value]) => (
+                                        <div key={label} className="st-specs__row">
+                                            <dt>{label}</dt>
+                                            <dd>{value}</dd>
+                                        </div>
+                                    ))}
                                 </dl>
                             )}
                         </section>
@@ -200,7 +203,7 @@ function ProductDetail({ product, related }) {
 
                     <section className="st-product__section" aria-labelledby="faq-produto-titulo">
                         <h2 id="faq-produto-titulo" className="st-product__subtitle">Antes de comprar</h2>
-                        <StoreFaq ids={['troca', 'prazo', 'cuidados']} />
+                        <StoreFaq ids={PRODUCT_FAQ_IDS} />
                     </section>
                 </div>
             </div>
@@ -253,20 +256,19 @@ function ProductProblem({ title, children }) {
     );
 }
 
+/** The same three answers the server gives for this address (api/store-page.js). */
+function metaFor(state, handle) {
+    if (state.status === 'ready') return productPageMeta(state.data);
+    if (state.code === 'NOT_FOUND') return missingProductMeta(handle);
+    return storeUnavailableMeta(handle);
+}
+
 export default function StoreProductPage() {
     const { handle } = useParams();
     const state = useStoreProduct(handle);
     const catalog = useStoreProducts();
 
-    // One meta owner per page. While loading or failing: no price, same robots policy.
-    useDocumentMeta(state.status === 'ready'
-        ? { ...productPageMeta(state.data), language: 'pt-BR', author: 'Fleek Authority' }
-        : {
-            title: 'Loja Fleek Authority',
-            robots: STORE_ROBOTS,
-            canonical: `${STORE_PATH}/${handle}`,
-            language: 'pt-BR',
-        });
+    useDocumentMeta({ ...metaFor(state, handle), pending: state.status === 'loading', author: 'Fleek Authority' });
 
     const related = catalog.status === 'ready' && state.status === 'ready'
         ? catalog.data.filter((entry) => entry.id !== state.data.id && entry.available).slice(0, 2)

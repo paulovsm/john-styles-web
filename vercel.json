@@ -25,8 +25,20 @@
             "destination": "/api/store-page"
         },
         {
+            "source": "/loja/",
+            "destination": "/api/store-page"
+        },
+        {
             "source": "/loja/:handle",
             "destination": "/api/store-page?handle=:handle"
+        },
+        {
+            "source": "/loja/:handle/",
+            "destination": "/api/store-page?handle=:handle"
+        },
+        {
+            "source": "/loja/:handle/foto.png",
+            "destination": "/api/store-photo?handle=:handle"
         },
         {
             "source": "/(.*)",
