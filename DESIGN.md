@@ -543,8 +543,9 @@ Ainda assim:
 **A página inicial leva à loja desde a primeira tela.** O botão “Loja” fica
 visível no topo em qualquer largura, sem abrir o menu, e a ação principal do hero
 é ir para `/loja`. Entrar no app é a ação secundária. Ao longo da página há mais
-dois convites, um com peças reais e outro no fechamento. Peça e preço vêm da API:
-sem resposta, o bloco fica só com o convite.
+três convites: um bloco com peças reais, o cartão da loja em Soluções e o
+fechamento. O rodapé também tem o link. Peça e preço vêm da API: sem resposta, o
+bloco fica só com o convite.
 
 ### 7.2 Aplicação autenticada
 
@@ -911,7 +912,8 @@ Estas diferenças existem hoje, mas não devem ser replicadas:
   §4.6 pede 4 px. A troca no app inteiro é proposta para um PR próprio.
 - O nome no logotipo também varia entre página inicial, blog, app e páginas
   comerciais.
-- A página inicial e o blog repetem em `--u-*` os valores dos tokens `--c-*`.
+- A página inicial (`--u-*`) e o blog (`--blog-*`) repetem, em variáveis próprias,
+  os valores dos tokens `--c-*`.
 - Rótulos de botão em caixa alta têm 12 ou 13 px nas páginas públicas, abaixo dos
   14 px do §4.3. Subir é decisão para todas elas de uma vez.
 
