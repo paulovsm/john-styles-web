@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StoreLayout from './StoreLayout';
 import StoreHomePage from './StoreHomePage';
 import StoreProductPage from './StoreProductPage';
+import { CART_STORAGE_KEY } from '../../storefront/StoreCartContext';
 import { STORE_ROBOTS } from '../../storefront/seo';
 import { clearCatalogCache } from '../../storefront/storeApi';
 import { createFakeStorefront } from '../../storefront/__fixtures__/fakeStorefront';
@@ -226,6 +227,102 @@ describe('Monte sua semana', () => {
         await click(within(dialog).getByRole('button', { name: 'Tentar de novo' }));
         await waitFor(() => expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument());
         expect(shop.contents()).toEqual({ [MODAL_NAVY_M]: 1, [EGYPTIAN_NAVY_M]: 2, [POLO_BLACK_M]: 1, [POLO_NAVY_M]: 1 });
+    });
+});
+
+describe('a link that brings the bag ready', () => {
+    const link = (...pieces) => `/loja?sacola=${pieces.join(',')}`;
+    const MADE = 'Sacola montada pelo link. Confira peça, cor e tamanho antes de finalizar.';
+    const bagWith = (variantId, quantity) => {
+        shop.carts.set('cart_old', { id: 'cart_old', state: 'open', lines: [{ id: 'l1', variantId, quantity }] });
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ id: 'cart_old' }));
+    };
+
+    it('opens the bag with the pieces in, and leaves paying to the shopper', async () => {
+        const router = renderStore(link(`${EGYPTIAN_NAVY_M}-2`, MODAL_BLACK_G));
+        const dialog = await bag();
+        expect(await within(dialog).findByText(MADE)).toBeInTheDocument();
+        expect(shop.contents()).toEqual({ [EGYPTIAN_NAVY_M]: 2, [MODAL_BLACK_G]: 1 });
+        const pieces = within(within(dialog).getByRole('list', { name: 'Peças na sacola' })).getAllByRole('listitem');
+        expect(pieces.map((piece) => piece.querySelector('.st-cart-line__name').textContent)).toEqual(['Camiseta Algodão Egípcio', 'Camiseta Tech Modal']);
+        expect(pieces.map((piece) => piece.querySelector('.st-cart-line__options').textContent)).toEqual(['Azul Marinho · M', 'Preto · G']);
+        expect(within(dialog).getByRole('button', { name: 'Finalizar compra' })).toBeEnabled();
+        expect(shop.calls.filter((call) => call.url.endsWith('/checkout'))).toEqual([]);
+
+        // The list is gone from the address: neither a reload nor "back" fills the bag again.
+        expect(router.state.location.search).toBe('?sacola=1');
+        expect(router.state.historyAction).toBe('REPLACE');
+        await click(within(dialog).getByRole('button', { name: 'Fechar' }));
+        expect(router.state.location.search).toBe('');
+        expect(shop.writes()).toHaveLength(2);
+    });
+
+    it('shows neither the old bag nor the way to pay before the pieces are in', async () => {
+        bagWith(POLO_NAVY_M, 1);
+        let answerCatalog;
+        const waiting = new Promise((resolve) => { answerCatalog = resolve; });
+        vi.stubGlobal('fetch', async (url, init) => {
+            if (url.startsWith('/api/store')) await waiting;
+            return shop.fetch(url, init);
+        });
+        renderStore(link(EGYPTIAN_NAVY_M));
+        const dialog = await bag();
+        await screen.findByRole('button', { name: 'Abrir sacola, 1 peça', hidden: true });
+        expect(within(dialog).getByText('Montando a sacola do link…')).toBeInTheDocument();
+        expect(within(dialog).queryByRole('list')).not.toBeInTheDocument();
+        expect(within(dialog).queryByRole('button', { name: 'Finalizar compra' })).not.toBeInTheDocument();
+
+        answerCatalog();
+        await within(dialog).findByText(MADE);
+        expect(within(dialog).getByText('O que já estava na sua sacola continua aqui.')).toBeInTheDocument();
+        expect(shop.contents()).toEqual({ [POLO_NAVY_M]: 1, [EGYPTIAN_NAVY_M]: 1 });
+    });
+
+    it('opened again, buys nothing twice', async () => {
+        bagWith(EGYPTIAN_NAVY_M, 2);
+        renderStore(link(`${EGYPTIAN_NAVY_M}-2`));
+        expect(await screen.findByText(MADE)).toBeInTheDocument();
+        expect(shop.writes()).toEqual([]);
+        expect(screen.queryByText(/já estava na sua sacola/)).not.toBeInTheDocument();
+    });
+
+    it('says what sold out, what has fewer units and what does not exist', async () => {
+        renderStore(link(MODAL_BLACK_M_SOLD_OUT, `${POLO_BLACK_M}-5`, 123));
+        expect(await screen.findByText([
+            'Camiseta Tech Modal, Preto, M: esgotou e ficou de fora.',
+            'Polo Piquet Pima Lisa, Preto, M: só há 1 em estoque.',
+            'O link pede algo que não existe na loja, e isso ficou de fora.',
+        ].join(' '))).toBeInTheDocument();
+        expect(shop.contents()).toEqual({ [POLO_BLACK_M]: 1 });
+    });
+
+    it('with everything sold out, says so and shows the way to the pieces', async () => {
+        const router = renderStore(link(MODAL_BLACK_M_SOLD_OUT));
+        const dialog = await bag();
+        expect(await within(dialog).findByText('Camiseta Tech Modal, Preto, M: esgotou e ficou de fora.')).toBeInTheDocument();
+        expect(within(dialog).queryByText(MADE)).not.toBeInTheDocument();
+        expect(shop.carts.size).toBe(0);
+        await click(within(dialog).getByRole('link', { name: 'Ver as peças' }));
+        expect(router.state.location).toMatchObject({ search: '', hash: '#pecas' });
+    });
+
+    it.each([
+        ['the catalog', 'A loja não respondeu agora.', () => shop.setCatalogDown(true), () => shop.setCatalogDown(false)],
+        ['the bag', 'Sem conexão com a loja.', () => shop.failNext('network', 'network'), () => {}],
+    ])('keeps the link when %s does not answer, and finishes on "Tentar de novo"', async (_what, reason, fail, recover) => {
+        fail();
+        const address = link(`${EGYPTIAN_NAVY_M}-2`);
+        const router = renderStore(address);
+        const dialog = await bag();
+        const alert = await within(dialog).findByRole('alert');
+        expect(alert).toHaveTextContent(`Não conseguimos montar a sacola do link. ${reason}`);
+        expect(within(dialog).queryByText('Sua sacola está vazia.')).not.toBeInTheDocument();
+        expect(router.state.location.search).toBe(address.replace('/loja', ''));
+
+        recover();
+        await click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
+        expect(await within(dialog).findByText(MADE)).toBeInTheDocument();
+        expect(shop.contents()).toEqual({ [EGYPTIAN_NAVY_M]: 2 });
     });
 });
 

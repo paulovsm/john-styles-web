@@ -41,7 +41,8 @@ export function useFocusOnArrival(findTarget, ready = true) {
  * Open bag = `?sacola=1` in the address. "Back" is how most phones close a
  * panel: with the bag as its own step in the history, it closes the bag and
  * leaves the page where it was. The same address also opens the bag on
- * arrival, for a "continue your purchase" link.
+ * arrival, for a "continue your purchase" link; with a list of pieces instead
+ * of the 1, it is open while they go in (useBagFromLink.js).
  */
 export function useBagInAddress() {
     const location = useLocation();
@@ -51,20 +52,22 @@ export function useBagInAddress() {
     const latest = useRef(location);
     useEffect(() => { latest.current = location; }, [location]);
 
-    const isOpen = new URLSearchParams(location.search).get('sacola') === '1';
+    const isOpen = Boolean(new URLSearchParams(location.search).get('sacola'));
 
     const open = useCallback(() => {
         const { pathname, search, hash } = latest.current;
         const params = new URLSearchParams(search);
-        if (params.get('sacola') === '1') return;
+        const current = params.get('sacola');
+        if (current === '1') return;
         params.set('sacola', '1');
-        navigate({ pathname, search: `?${params}`, hash }, { state: { bagStep: true } });
+        // The list of a link is this same step: left behind, "back" would fill the bag again.
+        navigate({ pathname, search: `?${params}`, hash }, current ? { replace: true } : { state: { bagStep: true } });
     }, [navigate]);
 
     const close = useCallback(() => {
         const { pathname, search, hash, state } = latest.current;
         const params = new URLSearchParams(search);
-        if (params.get('sacola') !== '1') return;
+        if (!params.get('sacola')) return;
         if (state?.bagStep) {
             navigate(-1);
             return;

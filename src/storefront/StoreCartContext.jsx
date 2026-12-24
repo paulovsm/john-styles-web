@@ -75,6 +75,8 @@ const CLOSED_AFTER_CHECKOUT = 'Sua sacola anterior foi encerrada. Se você concl
 const EXPIRED = 'Sua sacola anterior expirou. Escolha as peças de novo.';
 const REPLACED = 'Sua sacola anterior foi encerrada. Esta é uma nova, só com o que você acabou de adicionar.';
 const REPLACED_WHILE_PAYING = 'Sua sacola anterior está em pagamento. Esta é uma nova, só com o que você acabou de adicionar.';
+const FROM_LINK = 'Sacola montada pelo link. Confira peça, cor e tamanho antes de finalizar.';
+const ALSO_IN_BAG = 'O que já estava na sua sacola continua aqui.';
 
 /** Whether the bag is on screen, for a provider mounted without an address to keep it in. */
 function useBagInMemory() {
@@ -198,8 +200,10 @@ export function StoreCartProvider({ children, api: apiOverride, panel: panelFrom
      *   'already' → nothing to send: the bag has it all, or all the stock
      *   'partial' → some pieces went in before a failure; the bag opens and says so
      *   'failed'  → nothing went in; the caller shows `message` next to its button
+     *
+     * The bag says "`label` na sacola.", or `message` when that is not enough.
      */
-    const addItems = useCallback((items, { label, intent = 'more' } = {}) => enqueue(async () => {
+    const addItems = useCallback((items, { label, message: said, intent = 'more' } = {}) => enqueue(async () => {
         setBusy(true);
         setNotice(null);
         setAnnouncement('');
@@ -234,7 +238,7 @@ export function StoreCartProvider({ children, api: apiOverride, panel: panelFrom
             if (answered) adopt(answered);
             if (replaced) setNotice(replaced);
             if (changed === 0) return { status: 'already' };
-            setAnnouncement(label ? `${label} na sacola.` : 'Peça na sacola.');
+            setAnnouncement(said || (label ? `${label} na sacola.` : 'Peça na sacola.'));
             openPanel();
             return { status: 'added' };
         } catch (err) {
@@ -244,13 +248,34 @@ export function StoreCartProvider({ children, api: apiOverride, panel: panelFrom
             // a stale bag that invites adding them again.
             adopt(answered);
             setError(`Nem todas as peças entraram na sacola. ${message}`);
-            setUnfinished({ items, options: { label, intent } });
+            setUnfinished({ items, options: { label, message: said, intent } });
             openPanel();
             return { status: 'partial', message };
         } finally {
             setBusy(false);
         }
     }), [adopt, api, enqueue, forgetBag, openPanel]);
+
+    /**
+     * Pieces chosen by a link, as `matchBagLink` gives them. Resolves like
+     * `addItems`. Unless it failed, the bag ends up open and tells what came of
+     * the link: no button was tapped, so nothing else would say it.
+     */
+    const addFromLink = useCallback(async ({ items, problems }) => {
+        const result = items.length > 0
+            ? await addItems(items, { message: FROM_LINK, intent: 'complete' })
+            : { status: 'already' };
+        if (result.status === 'failed') return result;
+        const others = items.length > 0
+            && latestRef.current?.lines.some((line) => !items.some((item) => item.variantId === line.variantId));
+        const text = [...problems, others && ALSO_IN_BAG].filter(Boolean).join(' ');
+        if (text) setNotice((current) => ({ ...current, text: [current?.text, text].filter(Boolean).join(' ') }));
+        if (result.status === 'already') {
+            if (items.length > 0) setAnnouncement(FROM_LINK);
+            openPanel();
+        }
+        return result;
+    }, [addItems, openPanel]);
 
     const mutateLine = useCallback((operation, done = '') => enqueue(async () => {
         if (!bagRef.current) return false;
@@ -341,13 +366,14 @@ export function StoreCartProvider({ children, api: apiOverride, panel: panelFrom
         refresh,
         retry,
         addItems,
+        addFromLink,
         setQuantity,
         removeLine,
         checkout,
         startNewBag,
         dismissNotice: () => setNotice(null),
     }), [
-        addItems, announcement, busy, cart, checkout, closePanel, error, isOpen, notice, openPanel, paying,
+        addFromLink, addItems, announcement, busy, cart, checkout, closePanel, error, isOpen, notice, openPanel, paying,
         refresh, removeLine, retry, setQuantity, startNewBag, status,
     ]);
 

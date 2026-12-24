@@ -26,7 +26,7 @@ function StoreHeader() {
                     aria-label={count > 0 ? `Abrir sacola, ${count} ${count === 1 ? 'peça' : 'peças'}` : 'Abrir sacola, vazia'}
                 >
                     <ShoppingBagOutlined aria-hidden="true" />
-                    <span className="st-bag-btn__label" aria-hidden="true">Sacola</span>
+                    <span className="st-bag-btn__label" aria-hidden="true">Sacola</span>{' '}
                     {count > 0 && <span className="st-bag-btn__count" aria-hidden="true">{count}</span>}
                 </button>
             </div>

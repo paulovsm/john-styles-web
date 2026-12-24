@@ -213,7 +213,8 @@ export const STORE_FAQ = Object.freeze([
     {
         id: 'assistente',
         question: 'Posso comprar com a ajuda de um assistente de IA?',
-        answer: 'Pode. Preço, estoque e frete aparecem sem login, e cada cor e tamanho tem um link próprio, que abre a peça já escolhida. Você confere e paga no checkout da Nuvemshop.',
+        // The format is the one bagLink.js reads.
+        answer: 'Pode. Preço, estoque e frete aparecem sem login, e cada cor e tamanho tem um link próprio, que abre a peça já escolhida. Para mandar a sacola pronta, o assistente monta um link como /loja?sacola=123-2,456-1: duas unidades da opção 123 e uma da 456. O número de cada opção é o que vem depois de “variante=” no link dela. Você confere a sacola e paga no checkout da Nuvemshop.',
     },
     {
         id: 'contato',

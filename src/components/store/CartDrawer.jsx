@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Add, DeleteOutline, Remove } from '@mui/icons-material';
 import StoreSheet from './StoreSheet';
 import { useStoreCart } from '../../storefront/StoreCartContext';
+import { useBagFromLink } from '../../storefront/useBagFromLink';
 import { useStoreProducts } from '../../storefront/useCatalog';
 import { canCheckout, cartBlockers, isLineBlocked, lineMessage } from '../../storefront/cart';
 import { imageForColor, imageSources } from '../../storefront/catalog';
@@ -104,6 +105,7 @@ export default function CartDrawer() {
         setQuantity, removeLine, checkout, refresh, retry, startNewBag, dismissNotice,
     } = useStoreCart();
     const catalog = useStoreProducts();
+    const link = useBagFromLink(catalog);
     const [leaving, setLeaving] = useState(false);
     const sheetRef = useRef(null);
     const lines = cart?.lines || [];
@@ -148,6 +150,15 @@ export default function CartDrawer() {
             setLeaving(false);
         }
     };
+
+    // Nothing to pay for yet: the pieces the shopper came for are not in.
+    if (link.filling) {
+        return (
+            <StoreSheet ref={sheetRef} isOpen={isOpen} onClose={close} title="Sacola">
+                <p className="st-muted" role="status">Montando a sacola do link…</p>
+            </StoreSheet>
+        );
+    }
 
     const footer = lines.length > 0 ? (
         <>
@@ -195,7 +206,13 @@ export default function CartDrawer() {
                     <button type="button" className="st-link-btn" onClick={dismissNotice}>Entendi</button>
                 </div>
             )}
-            {error && (
+            {link.failure && (
+                <div className="st-inline-error" role="alert">
+                    <p>Não conseguimos montar a sacola do link. {link.failure}</p>
+                    <button type="button" className="st-link-btn" onClick={link.retry}>Tentar de novo</button>
+                </div>
+            )}
+            {error && !link.failure && (
                 <div className="st-inline-error" role="alert">
                     <p>{error}</p>
                     <button type="button" className="st-link-btn" onClick={() => { if (!busy) retry(); }} aria-disabled={busy || undefined}>
@@ -217,7 +234,7 @@ export default function CartDrawer() {
                     Se o problema continuar, escreva para <a href={`mailto:${STORE_CONTACT_EMAIL}`}>{STORE_CONTACT_EMAIL}</a>.
                 </p>
             )}
-            {status === 'ready' && lines.length === 0 && !error && !paying && (
+            {status === 'ready' && lines.length === 0 && !error && !paying && !link.failure && (
                 <div className="st-empty">
                     <p className="st-empty__title">Sua sacola está vazia.</p>
                     <p className="st-muted">Peças pensadas para a semana de trabalho. Comece por uma.</p>

@@ -147,6 +147,9 @@ Bônus: a tela de consentimento do Google passa a mostrar o domínio próprio em
 - `api/store-page.js` entrega as páginas já com título, dados estruturados e o
   texto inteiro no HTML, para buscadores e assistentes. Sem `PUBLIC_SITE_URL`,
   vale o domínio oficial.
+- `/loja?sacola=<variante>-<quantidade>,<variante>-<quantidade>` abre a loja com
+  a sacola pronta para a pessoa conferir e pagar (`src/storefront/bagLink.js`).
+  Serve para assistentes de IA e para mandar por mensagem.
 - `STORE_INDEXABLE` em `src/storefront/config.js` liga ou desliga a loja nos
   buscadores e no sitemap. Está ligada desde 23/12/2026.
 - O que vale hoje e por quê: [`docs/loja-revisao-critica.md`](docs/loja-revisao-critica.md).
