@@ -63,7 +63,7 @@ export default function TryOnEntry({ product, color, size }) {
                     <li><strong>Escolha uma foto sua</strong>, de corpo inteiro e de frente.</li>
                     <li><strong>Gere a imagem.</strong> A peça já vem selecionada.</li>
                 </ol>
-                <p className="st-muted">Para comprar, não precisa de conta.</p>
+                <p className="st-muted">Para comprar, você não precisa dessa conta.</p>
                 <div className="st-sheet__actions">
                     <Link className="st-btn st-btn--primary st-btn--block" to={path}>Entrar e provar</Link>
                     <button type="button" className="st-btn st-btn--outline st-btn--block" onClick={() => setOpen(false)}>

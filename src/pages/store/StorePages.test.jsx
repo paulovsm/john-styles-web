@@ -392,7 +392,7 @@ describe('Veja em você', () => {
         const dialog = screen.getByRole('dialog', { name: 'Veja em você' });
         expect(dialog).toHaveTextContent('O provador do John Styles precisa de uma conta.');
         expect(dialog).toHaveTextContent('Azul Marinho · M');
-        expect(dialog).toHaveTextContent('Para comprar, não precisa de conta.');
+        expect(dialog).toHaveTextContent('Para comprar, você não precisa dessa conta.');
         expect(within(dialog).getByRole('link', { name: 'Entrar e provar' })).toHaveAttribute('href', tryOn);
     });
 

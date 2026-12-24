@@ -11,7 +11,7 @@
     },
     "meta": {
       "title": "Fleek Authority | Transform your style with John Styles",
-      "description": "Fleek Authority brings together curation, tools and John Styles, the digital expert who helps you solve what to wear for every occasion."
+      "description": "Men's basics for work, curation and John Styles, the digital expert who helps you solve what to wear for every occasion."
     },
     "nav": {
       "label": "New experience navigation",
@@ -19,14 +19,14 @@
       "occasions": "Occasions",
       "solutions": "Fleek solutions",
       "blog": "Journal",
-      "business": "For businesses"
+      "business": "For businesses",
+      "store": "Store"
     },
     "hero": {
       "kicker": "Fleek Authority · Style for real life",
       "title": "Transform your style for everything life brings",
-      "description": "At Fleek Authority, you find curation, tools and John Styles, the digital expert who knows your wardrobe and solves what to wear for every occasion.",
+      "description": "At Fleek Authority, you find men's basics for work, curation and John Styles, the digital expert who knows your wardrobe and solves what to wear for every occasion.",
       "cta": "Find my look",
-      "secondary": "Explore Fleek",
       "trustLine": "John Styles combines artificial intelligence, context and styling expertise to guide a choice that always remains yours.",
       "pilotNote": "Pilot experience. Your choices and data remain private.",
       "imageAlt": "Woman and man in monochrome tailoring in a high-contrast urban editorial scene",
@@ -72,18 +72,19 @@
     "solutions": {
       "kicker": "An ecosystem in the making",
       "title": "When your wardrobe needs to evolve, Fleek connects guidance and curation",
-      "description": "Store and subscription are concepts under validation to turn real needs into smarter choices without random purchases.",
+      "description": "The store already sells men's pieces for work. The subscription is still a concept under validation.",
       "conceptBadge": "In development",
       "store": {
-        "title": "Fleek Store",
-        "description": "Explore the available catalogue while we connect each recommendation to what is truly missing from your wardrobe. The offer is still limited by category and audience.",
-        "action": "Explore the current catalogue"
+        "title": "Fleek Authority Store",
+        "description": "Men's T-shirts and a polo for the work week. The line is still small and starts with well-made basics.",
+        "action": "See the pieces"
       },
       "subscription": {
         "title": "Fleek Subscription",
         "description": "Recurring curation built around the gaps John identifies. Format, availability and service composition remain under validation.",
         "action": "Explore the concept"
-      }
+      },
+      "liveBadge": "Available"
     },
     "journal": {
       "kicker": "Fleek Journal",
@@ -157,6 +158,13 @@
         }
       },
       "disclaimer": "Format, price, catalogue, frequency, returns and availability have not been defined. This page presents product hypotheses for research, not a commercial offer."
+    },
+    "store": {
+      "kicker": "Fleek Authority Store",
+      "title": "Basics that take care of the work week",
+      "description": "Men's T-shirts and a polo for the office, the meeting and the way between them. You can see price, stock and shipping without an account.",
+      "cta": "Visit the store",
+      "from": "From {{price}}"
     }
   },
   "nav": {

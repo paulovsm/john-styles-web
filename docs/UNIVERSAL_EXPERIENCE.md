@@ -27,9 +27,9 @@ final decision-maker, while artificial intelligence is the transparent engine
 behind the service.
 
 Core message: **“Transforme seu estilo para tudo o que você vive.”**
-Supporting line: **“Na Fleek Authority, você encontra curadoria, ferramentas e
-John Styles, o expert digital que conhece seu guarda-roupa e resolve o que
-vestir em cada ocasião.”**
+Supporting line: **“Na Fleek Authority, você encontra básicos masculinos para o
+trabalho, curadoria e John Styles, o expert digital que conhece seu
+guarda-roupa e resolve o que vestir em cada ocasião.”**
 
 ## Architecture
 
@@ -56,15 +56,19 @@ Universal responses must:
 - address women and men naturally without guessing gender;
 - consider professional and non-professional occasions;
 - ask for context when it materially changes the recommendation;
-- avoid presenting Store or Subscription as established, comprehensive
-  services;
+- avoid presenting Subscription as an established service, or the store as more
+  than a small line of men's pieces;
 - explain recommendations without judging body, budget or wardrobe size.
 
-## Commercial concepts
+## Store and Subscription
 
-Fleek Store and Fleek Subscription remain visible in the pilot. They are
-explicitly labeled as concepts in development. Copy must disclose that catalog,
-format and availability are limited or still being validated.
+The store sells since December 2026, so the landing page leads to it: a "Loja"
+button that never hides behind the menu, the main hero action, a block with the
+pieces on sale right below, the closing block and the footer. Photo, name and
+price in that block come from the store; without an answer, no piece is shown.
+Copy says what the line is today: a few men's pieces for work.
+
+Fleek Subscription is still a concept and keeps the "in development" label.
 
 ## Visual direction
 

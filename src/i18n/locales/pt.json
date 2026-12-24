@@ -11,7 +11,7 @@
     },
     "meta": {
       "title": "Fleek Authority | Transforme seu estilo com John Styles",
-      "description": "A Fleek Authority reúne curadoria, ferramentas e John Styles, o expert digital que ajuda você a resolver o que vestir em cada ocasião."
+      "description": "Loja de básicos masculinos para o trabalho, curadoria e John Styles, o expert digital que ajuda você a resolver o que vestir em cada ocasião."
     },
     "nav": {
       "label": "Navegação da nova experiência",
@@ -19,14 +19,14 @@
       "occasions": "Ocasiões",
       "solutions": "Soluções Fleek",
       "blog": "Conteúdos",
-      "business": "Para empresas"
+      "business": "Para empresas",
+      "store": "Loja"
     },
     "hero": {
       "kicker": "Fleek Authority · Estilo para a vida real",
       "title": "Transforme seu estilo para tudo o que você vive",
-      "description": "Na Fleek Authority, você encontra curadoria, ferramentas e John Styles, o expert digital que conhece seu guarda-roupa e resolve o que vestir em cada ocasião.",
+      "description": "Na Fleek Authority, você encontra básicos masculinos para o trabalho, curadoria e John Styles, o expert digital que conhece seu guarda-roupa e resolve o que vestir em cada ocasião.",
       "cta": "Encontrar meu look",
-      "secondary": "Conhecer a Fleek",
       "trustLine": "John Styles combina inteligência artificial, contexto e repertório de styling para orientar uma escolha que continua sendo sempre sua.",
       "pilotNote": "Experiência em teste. Suas escolhas e seus dados continuam privados.",
       "imageAlt": "Mulher e homem com alfaiataria monocromática em uma cena editorial urbana de alto contraste",
@@ -72,18 +72,19 @@
     "solutions": {
       "kicker": "Um ecossistema em construção",
       "title": "Quando o guarda-roupa precisa evoluir, a Fleek conecta orientação e curadoria",
-      "description": "Loja e assinatura são conceitos em validação para transformar necessidades reais em escolhas mais inteligentes, sem compras aleatórias.",
+      "description": "A loja já vende peças masculinas para o trabalho. A assinatura ainda é um conceito em validação.",
       "conceptBadge": "Em desenvolvimento",
       "store": {
-        "title": "Fleek Store",
-        "description": "Explore o catálogo disponível enquanto conectamos cada recomendação ao que realmente falta no seu armário. A oferta ainda é limitada por categoria e público.",
-        "action": "Conhecer o catálogo atual"
+        "title": "Loja Fleek Authority",
+        "description": "Camisetas e polo masculinas para a semana de trabalho. A linha ainda é pequena e começa pelo básico bem resolvido.",
+        "action": "Ver as peças"
       },
       "subscription": {
         "title": "Assinatura Fleek",
         "description": "Curadoria recorrente pensada a partir das lacunas identificadas por John. Formato, disponibilidade e composição continuam em validação.",
         "action": "Conhecer o conceito"
-      }
+      },
+      "liveBadge": "Disponível"
     },
     "journal": {
       "kicker": "Fleek Journal",
@@ -157,6 +158,13 @@
         }
       },
       "disclaimer": "Formato, preço, catálogo, frequência, devoluções e disponibilidade ainda não foram definidos. Esta página apresenta hipóteses de produto para pesquisa, não uma oferta de contratação."
+    },
+    "store": {
+      "kicker": "Loja Fleek Authority",
+      "title": "Básicos que resolvem a semana de trabalho",
+      "description": "Camisetas e polo masculinas para o escritório, a reunião e o caminho entre os dois. Você vê preço, estoque e frete sem precisar de conta.",
+      "cta": "Ver a loja",
+      "from": "A partir de {{price}}"
     }
   },
   "nav": {
