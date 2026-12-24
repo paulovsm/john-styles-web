@@ -1252,6 +1252,13 @@ html:has(.store) {
     font-weight: 600;
 }
 
+/* The title of the text about the piece, a step below "Sobre a peça". */
+.st-product__lead {
+    margin-bottom: 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
 .st-product-loading {
     padding-top: 56px;
     max-width: 560px;

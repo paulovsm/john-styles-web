@@ -148,6 +148,7 @@ export function storeProductBody(product, products = []) {
         h('h2', null, 'Cores e tamanhos'),
         h(Stock, { product, soldOut: true }),
         h('h2', null, 'Sobre a peça'),
+        product.descriptionTitle && h('h3', null, product.descriptionTitle),
         ...product.description.map((paragraph) => h('p', { key: paragraph }, paragraph)),
         h('dl', null,
             productKind(product) && h('div', null, h('dt', null, 'Tipo'), h('dd', null, productKind(product))),

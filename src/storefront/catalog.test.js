@@ -12,7 +12,7 @@ import {
     purchasableColors,
     shortProductName,
 } from './catalog';
-import { photoAlt } from './config';
+import { PRODUCT_EDITORIAL, photoAlt } from './config';
 import { rawEgyptian, rawModal, rawPolo } from './__fixtures__/storefront';
 
 describe('normalizeProduct (real Storefront answers)', () => {
@@ -43,9 +43,20 @@ describe('normalizeProduct (real Storefront answers)', () => {
         expect(modal.sizes).toEqual(['P', 'M', 'G', 'GG', 'XG']);
     });
 
-    it('drops the composition line and internal codes from the description', () => {
-        expect(modal.description.join(' ')).not.toMatch(/Composição|C[óo]digo do produto|Ref:/);
-        expect(modal.description.length).toBeGreaterThan(0);
+    it.each([rawEgyptian, rawModal, rawPolo])('tells about the piece in the store\'s own words, not the panel\'s: $handle', (raw) => {
+        const { title, paragraphs } = PRODUCT_EDITORIAL[raw.id].about;
+        const product = normalizeProduct(raw);
+        expect(product.descriptionTitle).toBe(title);
+        expect(product.description).toEqual(paragraphs);
+        // The figures live in "Composição" alone.
+        expect([title, ...paragraphs].join(' ')).not.toMatch(/\d/);
+    });
+
+    it('a piece without a text of ours shows the panel\'s, minus the composition line and internal codes', () => {
+        const { descriptionTitle, description } = normalizeProduct({ ...rawModal, id: 999 });
+        expect(descriptionTitle).toBeNull();
+        expect(description[0]).toMatch(/^Parece básica\./);
+        expect(description.join(' ')).not.toMatch(/Composição|C[óo]digo do produto|Ref:/);
     });
 
     it('shows the composition the partners decided, whatever the panel still says', () => {

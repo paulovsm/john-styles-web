@@ -439,11 +439,13 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
    cada foto mostra, inclusive as costas, está em `PHOTO_VIEWS`
    (`src/storefront/config.js`). Se os dois discordarem, vale o painel.
 
-6. **Descrição:** o HTML da Nuvemshop vem com marcação colada do Word. A
-   loja não injeta HTML de terceiros (`dangerouslySetInnerHTML`): converte em
-   parágrafos de texto, separa "Composição:" (exibida só no detalhamento da página do produto,
-   nunca nos blocos da página inicial) e remove
-   "Código do produto / Ref".
+6. **Descrição:** as três peças têm texto próprio, aprovado pelo Guilherme, em
+   `PRODUCT_EDITORIAL` (`src/storefront/config.js`). Uma peça nova, sem texto
+   próprio, mostra a descrição da Nuvemshop, que vem com marcação colada do Word.
+   A loja não injeta HTML de terceiros (`dangerouslySetInnerHTML`): converte em
+   parágrafos de texto e remove "Código do produto / Ref". "Composição:" sai do
+   texto e aparece em linha própria, só na página do produto, nunca nos blocos da
+   página inicial.
 
 7. **Produto pelo endereço:** a URL da loja usa o mesmo slug da Nuvemshop
    (`/loja/<handle>`), o que facilita redirecionar as URLs antigas. O servidor

@@ -82,6 +82,10 @@ export const STORE_HOME_LEAD = 'Camisetas e polo masculinas para o escritório, 
  * (people search for "camiseta algodão egípcio masculina", not for the short
  * name). A product without an entry falls back to the API name and shows no
  * "use" or "type" line.
+ *
+ * `about` is the text of "Sobre a peça", word for word as Guilherme approved it
+ * on 24/12/2026. It takes the place of the description in the Nuvemshop panel.
+ * The percentages stay out of it: "Composição" has a line of its own.
  */
 export const PRODUCT_EDITORIAL = Object.freeze({
     [PRODUCT_IDS.egyptian]: {
@@ -90,6 +94,14 @@ export const PRODUCT_EDITORIAL = Object.freeze({
         kind: 'Camiseta masculina para trabalho',
         searchTitle: 'Camiseta Algodão Egípcio Masculina',
         use: 'Caimento estruturado e toque suave: a camiseta que segura uma reunião importante.',
+        about: {
+            title: 'Quando uma camiseta é o suficiente.',
+            paragraphs: [
+                'Estar bem-vestido não significa estar formal. Com caimento estruturado e aparência sofisticada, a Camiseta Algodão Egípcio traz a elegância de uma camisa com a naturalidade de uma camiseta.',
+                'O algodão egípcio de fibra longa se destaca pela maciez, pelo toque refinado e pela durabilidade, com um toque de elastano para maior flexibilidade.',
+                'Use com uma calça de alfaiataria para trabalhar ou com jeans e blazer para um jantar. Uma camiseta que mantém o visual alinhado sem exigir esforço.',
+            ],
+        },
     },
     [PRODUCT_IDS.modal]: {
         displayName: 'Camiseta Tech Modal',
@@ -97,6 +109,14 @@ export const PRODUCT_EDITORIAL = Object.freeze({
         kind: 'Camiseta masculina para trabalho',
         searchTitle: 'Camiseta Tech Modal Masculina para Trabalho',
         use: 'Leve e respirável: atravessa deslocamento, agenda cheia e fim de dia.',
+        about: {
+            title: 'O conforto que faz querer repetir.',
+            paragraphs: [
+                'A diferença começa no momento em que você veste. Leve, respirável e com toque sedoso, a Camiseta Tech Modal torna o conforto de uma peça básica em algo que você não vai querer abrir mão.',
+                'O modal proporciona uma sensação de frescor e suavidade em contato com a pele, com um toque de elastano para maior flexibilidade.',
+                'Combine com uma calça chino para trabalhar ou com jeans para viajar e aproveitar o fim de semana. Uma camiseta para escolher de novo, todos os dias.',
+            ],
+        },
     },
     [PRODUCT_IDS.polo]: {
         displayName: 'Polo Piquet Pima Lisa',
@@ -104,6 +124,14 @@ export const PRODUCT_EDITORIAL = Object.freeze({
         kind: 'Polo masculina para trabalho',
         searchTitle: 'Polo Masculina de Algodão Pima Piquet',
         use: 'A gola que sobe um degrau de formalidade sem chegar à camisa.',
+        about: {
+            title: 'Elegante sem estar formal.',
+            paragraphs: [
+                'Para os momentos em que uma camiseta é casual demais e uma camisa, formal demais. A Polo Piquet Pima combina a elegância da gola com a textura sofisticada do piquet, criando um visual naturalmente alinhado.',
+                'O algodão Pima se destaca pela maciez, pelo conforto e pela durabilidade, com um toque de elastano para maior flexibilidade.',
+                'Use com uma calça de alfaiataria para trabalhar ou com uma chino para um almoço ou jantar. Uma escolha atemporal para quem gosta de estar bem-vestido sem complicação.',
+            ],
+        },
     },
 });
 

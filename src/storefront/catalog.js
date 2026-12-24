@@ -1,4 +1,4 @@
-import { COMPOSITION_DECISIONS, PHOTO_VIEWS } from './config.js';
+import { COMPOSITION_DECISIONS, PHOTO_VIEWS, PRODUCT_EDITORIAL } from './config.js';
 
 /**
  * Pure normalization of the Nuvemshop Storefront API catalog.
@@ -9,8 +9,9 @@ import { COMPOSITION_DECISIONS, PHOTO_VIEWS } from './config.js';
  * Every price, stock figure and image that leaves this module comes from the
  * API response. Nothing here invents a value: when a field is missing the
  * result says so (null / empty list) and the interface decides how to be
- * honest about it. Two editorial facts from config.js are applied on top: the
- * composition the partners decided, and which color each photo shows.
+ * honest about it. Three things from config.js are applied on top: the
+ * composition the partners decided, the store's own text about each piece, and
+ * which color each photo shows.
  */
 
 export const STOREFRONT_API_VERSION = '2026-11';
@@ -283,6 +284,7 @@ export function normalizeProduct(raw) {
     const availablePrices = variants.filter((variant) => variant.available).map((variant) => variant.price);
     const pricePool = availablePrices.length ? availablePrices : prices;
     const { paragraphs, composition } = parseDescription(raw.description);
+    const about = PRODUCT_EDITORIAL[raw.id]?.about;
 
     return {
         id: raw.id,
@@ -292,7 +294,8 @@ export function normalizeProduct(raw) {
         seoTitle: raw.seo_title || '',
         seoDescription: raw.seo_description || '',
         brand: raw.brand || 'Fleek Authority',
-        description: paragraphs,
+        descriptionTitle: about?.title ?? null,
+        description: about?.paragraphs ?? paragraphs,
         composition: decidedComposition(raw.id, composition),
         gender: sharedValue(rawVariants, 'gender'),
         ageGroup: sharedValue(rawVariants, 'age_group'),

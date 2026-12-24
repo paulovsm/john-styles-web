@@ -187,6 +187,7 @@ function ProductDetail({ product, related }) {
                     {(product.description.length > 0 || specs.length > 0) && (
                         <section className="st-product__section" aria-labelledby="descricao-titulo">
                             <h2 id="descricao-titulo" className="st-product__subtitle">Sobre a peça</h2>
+                            {product.descriptionTitle && <h3 className="st-product__lead">{product.descriptionTitle}</h3>}
                             {product.description.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                             {specs.length > 0 && (
                                 <dl className="st-specs">

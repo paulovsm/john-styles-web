@@ -7,7 +7,7 @@ import { clearStorefrontCache } from './_storefront.js';
 import handler, { injectHead, resetTemplateCache } from './store-page.js';
 import { rawEgyptian, rawModal, rawPolo } from '../src/storefront/__fixtures__/storefront.js';
 import { normalizeProduct } from '../src/storefront/catalog.js';
-import { STORE_FAQ, STORE_HOME_HEADING } from '../src/storefront/config.js';
+import { PRODUCT_EDITORIAL, STORE_FAQ, STORE_HOME_HEADING } from '../src/storefront/config.js';
 import { STORE_HOME_TITLE, STORE_ROBOTS, productPageMeta } from '../src/storefront/seo.js';
 import { SERVER_TEXT_ID } from '../src/storefront/serverText.js';
 
@@ -104,6 +104,9 @@ describe('/loja/:handle for a reader without JavaScript', () => {
         expect(text).toHaveTextContent('Em estoque: Azul Marinho M, Preto G.');
         expect(text).toHaveTextContent(/Esgotado: .*Azul Marinho P.*Preto M/);
         expect(text).toHaveTextContent('Camiseta masculina para trabalho');
+        const { title, paragraphs } = PRODUCT_EDITORIAL[rawModal.id].about;
+        [title, ...paragraphs].forEach((line) => expect(text).toHaveTextContent(line));
+        expect(text).not.toHaveTextContent('Parece básica');
         expect(text).toHaveTextContent(/Composição\s*91% modal, 9% elastano/i);
         expect(text).toHaveTextContent('Posso devolver ou trocar?');
         expect(linksIn(text)).toContainEqual(['Polo Piquet Pima Lisa', `/loja/${rawPolo.handle}`]);

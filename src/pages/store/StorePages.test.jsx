@@ -466,13 +466,17 @@ describe('/loja/:handle', () => {
     });
 
     it.each([
-        [EGYPTIAN, '93% algodão egípcio, 7% elastano'],
-        [MODAL, '91% modal, 9% elastano'],
-        [POLO, '95% algodão Pima, 5% elastano'],
-    ])('shows the composition the partners decided, in one layout (%s)', async (path, composition) => {
+        [EGYPTIAN, 'Quando uma camiseta é o suficiente.', '93% algodão egípcio, 7% elastano'],
+        [MODAL, 'O conforto que faz querer repetir.', '91% modal, 9% elastano'],
+        [POLO, 'Elegante sem estar formal.', '95% algodão Pima, 5% elastano'],
+    ])('tells about the piece and shows the composition the partners decided, in one layout (%s)', async (path, title, composition) => {
         renderStore(path);
         await screen.findByRole('heading', { level: 1 });
-        const row = screen.getByText('Composição', { selector: 'dt' }).closest('div');
+        const about = screen.getByRole('region', { name: 'Sobre a peça' });
+        expect(within(about).getByRole('heading', { level: 3 })).toHaveTextContent(title);
+        const { description } = shop.products.find((product) => path.endsWith(product.handle));
+        expect([...about.querySelectorAll('p')].map((paragraph) => paragraph.textContent)).toEqual(description);
+        const row = within(about).getByText('Composição', { selector: 'dt' }).closest('div');
         expect(within(row).getByText(composition, { selector: 'dd' })).toBeInTheDocument();
     });
 

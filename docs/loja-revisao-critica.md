@@ -25,7 +25,11 @@ repetem de um tema para o outro; cada correção foi feita uma vez.
   91% modal e 9% elastano. A etiqueta física ainda vai confirmar. A Nuvemshop
   continua com os números antigos (100% e 97/3) e ninguém edita sem o "sim" dele.
 - **Fotos:** as dez fotos do fornecedor que já estão na Nuvemshop, aprovadas.
-- **Texto das peças:** continua o da Nuvemshop até ele aprovar um texto novo.
+- **Texto das peças:** "Sobre a peça" mostra o título e os três parágrafos que ele
+  aprovou em 24/12/2026, palavra por palavra. Ficam em `PRODUCT_EDITORIAL`
+  (`src/storefront/config.js`), e mudar a descrição no painel da Nuvemshop não
+  muda mais essa seção. Os percentuais continuam só em "Composição". A frase curta
+  para o Google é outro campo do painel e não mudou.
 - **Semana de trabalho:** varia peça e cor, não repete a mesma peça e cor em dias
   seguidos e usa só estoque real.
 - **Loja → provador:** abre com a peça da loja escolhida, sem guarda-roupa nesse
@@ -45,7 +49,7 @@ repetem de um tema para o outro; cada correção foi feita uma vez.
 | Experiência | A loja escolhia um tamanho pela pessoa. Falha ao adicionar não aparecia. "Voltar" e recarregar perdiam a escolha. | Tamanho só com escolha da pessoa. Erro ao lado do botão. Cor e tamanho no endereço. Tamanhos em estoque no cartão da vitrine. |
 | Acessibilidade | Foco perdido ao mexer na sacola, conteúdo cortado com zoom, mudanças sem aviso para leitor de tela. | Foco sempre visível e no lugar certo, sacola que rola em janela baixa, avisos para leitor de tela, toque de 44 px. |
 | Design system | Paleta própria com "preto" azulado, cabeçalho diferente, margens que não chegavam à tela. | Tokens globais do app, cabeçalho e botões da página inicial, `.theme-light` para o que nunca escurece. |
-| Conteúdo e fotos | Frases que a composição desmente, foto de outra cor, promessa de caimento sem tabela oficial. | Textos corrigidos, foto acompanha a cor, sugestão de tamanho apresentada como referência. |
+| Conteúdo e fotos | Frases que a composição desmente, foto de outra cor, promessa de caimento sem tabela oficial. | Textos corrigidos, texto próprio das três peças, foto acompanha a cor, sugestão de tamanho apresentada como referência. |
 | Busca (SEO) | O `robots.txt` impedia o Google de ler o catálogo. Sem cor, tamanho nem "masculina" nos dados. | Leitura liberada, dados por cor e tamanho, títulos que dizem para quem é, `/loja/` com barra no fim, 503 quando a API cai. |
 | Busca por IA (GEO) | Quem não roda JavaScript recebia uma página vazia. | A página inteira em texto e links no HTML, com as mesmas palavras da tela. |
 | Compra por agentes | Link de tamanho esgotado abria outra cor. A quantidade não somava. | Cada cor e tamanho em estoque tem link próprio. Link de esgotado diz que esgotou. Preço, estoque e frete sem login. Um link só abre a sacola pronta. |
@@ -145,18 +149,16 @@ Nada abaixo foi implementado.
 
 **Com o Guilherme**
 
-4. Texto das três peças. "Sobre a peça" ainda mostra o da Nuvemshop, e a proposta
-   nova espera a aprovação dele.
-5. Quem paga o envio da devolução, e se há troca além dos 7 dias.
-6. Onde vale o "Frete grátis SP" que a cotação devolve.
-7. Se há desconto no Pix ou no boleto.
-8. Confirmar que comprar sem conta está liberado no checkout da Nuvemshop.
+4. Quem paga o envio da devolução, e se há troca além dos 7 dias.
+5. Onde vale o "Frete grátis SP" que a cotação devolve.
+6. Se há desconto no Pix ou no boleto.
+7. Confirmar que comprar sem conta está liberado no checkout da Nuvemshop.
 
 **No produto**
 
-9. Quem vem da loja só para provar pular o cadastro de estilo.
-10. Um botão e um logotipo só no app inteiro.
-11. Tela de erro própria também nas outras páginas do app.
+8. Quem vem da loja só para provar pular o cadastro de estilo.
+9. Um botão e um logotipo só no app inteiro.
+10. Tela de erro própria também nas outras páginas do app.
 
 **Já resolvido na Nuvemshop**, conferido na API em 24/12/2026: SKU, peso e medidas
 das três peças, e a foto da frente ligada a cada cor à venda.
