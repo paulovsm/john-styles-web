@@ -25,12 +25,14 @@ repetem de um tema para o outro; cada correção foi feita uma vez.
   91% modal e 9% elastano. A etiqueta física ainda vai confirmar. A Nuvemshop
   continua com os números antigos (100% e 97/3) e ninguém edita sem o "sim" dele.
 - **Fotos:** as dez fotos do fornecedor que já estão na Nuvemshop, aprovadas.
-  **O direito de uso comercial ainda não foi confirmado com o fornecedor.**
+- **Texto das peças:** continua o da Nuvemshop até ele aprovar um texto novo.
 - **Semana de trabalho:** varia peça e cor, não repete a mesma peça e cor em dias
   seguidos e usa só estoque real.
 - **Loja → provador:** abre com a peça da loja escolhida, sem guarda-roupa nesse
   caminho, e avisa do login antes de sair da loja.
 - **Página inicial:** leva à loja desde a primeira tela.
+- **Sacola pronta por link:** o assistente manda as peças num link, e a pessoa
+  confere antes de pagar.
 - **Quem vende:** nome empresarial, CNPJ e endereço no rodapé da loja. Os dados
   foram enviados e aprovados por ele em 24/12/2026 e ficam em `STORE_LEGAL`
   (`src/storefront/config.js`).
@@ -46,7 +48,7 @@ repetem de um tema para o outro; cada correção foi feita uma vez.
 | Conteúdo e fotos | Frases que a composição desmente, foto de outra cor, promessa de caimento sem tabela oficial. | Textos corrigidos, foto acompanha a cor, sugestão de tamanho apresentada como referência. |
 | Busca (SEO) | O `robots.txt` impedia o Google de ler o catálogo. Sem cor, tamanho nem "masculina" nos dados. | Leitura liberada, dados por cor e tamanho, títulos que dizem para quem é, `/loja/` com barra no fim, 503 quando a API cai. |
 | Busca por IA (GEO) | Quem não roda JavaScript recebia uma página vazia. | A página inteira em texto e links no HTML, com as mesmas palavras da tela. |
-| Compra por agentes | Link de tamanho esgotado abria outra cor. A quantidade não somava. | Cada cor e tamanho em estoque tem link próprio. Link de esgotado diz que esgotou. Preço, estoque e frete sem login. |
+| Compra por agentes | Link de tamanho esgotado abria outra cor. A quantidade não somava. | Cada cor e tamanho em estoque tem link próprio. Link de esgotado diz que esgotou. Preço, estoque e frete sem login. Um link só abre a sacola pronta. |
 | Segurança e resiliência | Arquivo que não carregava virava erro em inglês. Google travado deixava a loja em branco. Endereço inventado gastava a cota da API. | Tela própria com "Recarregar". Loja sem esperar o login. Uma cópia do catálogo no servidor. |
 | Código | Dois carrinhos com duas abas, sacola parada depois do pagamento, plano do Coolify sem as páginas da loja. | Uma sacola só, aviso depois do pagamento, uma lista de endereços para a Vercel e para o `server.js`. |
 | Legal | "Troca em 7 dias" descrevia errado o direito. Privacidade não falava da loja. O site não dizia quem vende. | Devolução em 7 dias separada da troca. Seção da loja na página de privacidade. Nome empresarial, CNPJ e endereço no rodapé, como pede o Decreto 7.962/2013. |
@@ -99,6 +101,10 @@ provador sem conta continua fora.
   estruturados por cor e tamanho. `api/_storeBody.js` e a tela leem os mesmos
   textos (`src/storefront/config.js`).
 - `/loja/<peça>?variante=<id>` abre com cor e tamanho escolhidos.
+- `/loja?sacola=<id>-<quantidade>,<id>-<quantidade>` abre a loja com a sacola
+  pronta. Nome, preço e estoque vêm do catálogo, nunca do link. A sacola diz o que
+  esgotou, e só o toque da pessoa leva ao checkout. O formato está na dúvida sobre
+  assistentes, em `/loja`.
 - `/api/store?op=products` devolve o catálogo ao vivo em JSON.
 - `/loja/<peça>/foto.png` é a foto para prévia de link: a foto do fornecedor sobre
   o fundo claro da loja, porque a original tem preto por baixo da transparência.
@@ -120,53 +126,40 @@ provador sem conta continua fora.
 - **Filtro de tamanho na vitrine:** com três peças, o tamanho no cartão basta.
 - **Quantidade exata em estoque na tela:** já havia decisão contrária.
 - **Unir botão e campos da loja aos do app agora:** os do app ainda têm formato de
-  pílula, contra o `DESIGN.md`. Virou proposta.
+  pílula, contra o `DESIGN.md`. Virou pendência.
 - **Banner de cookies:** a loja só usa o necessário para funcionar.
 - **Travar o checkout em domínios conhecidos:** pararia as vendas se a Nuvemshop
   trocasse o domínio.
 
-## Propostas que dependem dos sócios
+## Pendências da experiência e da venda
 
+Por decisão do Guilherme, esta lista só tem o que muda a experiência ou a venda.
 Nada abaixo foi implementado.
 
-**Urgente, porque a loja já vende**
+**Com o fornecedor**
 
-1. **Direitos de uso das fotos**, por escrito, com o fornecedor.
-2. **Etiqueta das três peças:** foto por cor, para confirmar a composição. Depois,
-   corrigir a Nuvemshop com o "sim" do Guilherme.
-3. **Quem lê `contato@fleekauthority.com`.** A devolução depende dessa caixa.
-   No contato do app, a página de privacidade ainda mostra um e-mail de sócio no
-   domínio de outra empresa: trocar também?
+1. Tabela de medidas oficial. O Guilherme já pediu; a da loja é provisória.
+2. Foto da etiqueta de cada peça, para confirmar a composição. Depois, corrigir a
+   Nuvemshop com o "sim" dele.
+3. Fotos de detalhe das três peças e costas do Egípcio.
 
-**Regras da venda**
+**Com o Guilherme**
 
-4. Quem paga o envio da devolução, e se há troca além dos 7 dias.
-5. Onde vale o "Frete grátis SP" que a cotação devolve.
-6. Se há desconto no Pix ou no boleto.
-7. Tabela de medidas oficial. A atual é provisória.
+4. Texto das três peças. "Sobre a peça" ainda mostra o da Nuvemshop, e a proposta
+   nova espera a aprovação dele.
+5. Quem paga o envio da devolução, e se há troca além dos 7 dias.
+6. Onde vale o "Frete grátis SP" que a cotação devolve.
+7. Se há desconto no Pix ou no boleto.
+8. Confirmar que comprar sem conta está liberado no checkout da Nuvemshop.
 
-**Painel da Nuvemshop (só com aprovação do Guilherme)**
+**No produto**
 
-8. Peso e medidas da polo: hoje são zero, e o frete pode sair errado.
-9. Gênero e faixa etária do Egípcio e da Polo, SKU, e cada foto ligada à cor.
-10. Fotos de detalhe das três peças e costas do Egípcio.
-11. Confirmar que comprar sem conta está liberado no checkout.
+9. Quem vem da loja só para provar pular o cadastro de estilo.
+10. Um botão e um logotipo só no app inteiro.
+11. Tela de erro própria também nas outras páginas do app.
 
-**Endereço e busca**
-
-12. A loja antiga continua no Google com as mesmas peças. Definir a oficial.
-13. `PUBLIC_SITE_URL=https://fleekauthority.com` na Vercel.
-14. Cadastro no Google (Merchant Center), depois da composição confirmada.
-15. Monitor externo que avise os sócios se o catálogo cair.
-
-**Produto e marca**
-
-16. Texto próprio para as três peças, no lugar do que vem da Nuvemshop.
-17. Compra por assistentes: link de sacola pronta, com confirmação da pessoa, e
-    conferir se a porta de compra da Nuvemshop (MCP) responde para esta loja.
-18. Quem vem da loja só para provar pular o cadastro de estilo.
-19. Um botão e um logotipo só no app inteiro.
-20. Tela de erro própria também nas outras páginas do app.
+**Já resolvido na Nuvemshop**, conferido na API em 24/12/2026: SKU, peso e medidas
+das três peças, e a foto da frente ligada a cada cor à venda.
 
 ## Para outra PR
 

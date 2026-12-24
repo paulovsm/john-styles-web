@@ -53,11 +53,11 @@ export const COMPOSITION_DECISIONS = Object.freeze({
 });
 
 /**
- * What each photo shows. Nuvemshop ties a photo to a color through the
- * variant's `image_id`, but the supplier photos uploaded on 23/12/2026 are not
- * tied yet (the variants still point at deleted photos), so every color would
- * show the first photo. Each one was checked by eye. A tie made in the panel
- * wins over this map; a photo in neither is treated as having no color.
+ * What each photo shows, checked by eye. Nuvemshop ties one photo to each
+ * color, through the variant's `image_id`: the front ones have been tied in the
+ * panel since 24/12/2026. The back ones cannot be, and the API never says which
+ * side a photo shows. A tie made in the panel wins over this map; a photo in
+ * neither is treated as having no color.
  */
 export const PHOTO_VIEWS = Object.freeze({
     1350900973: { color: 'Preto', view: 'frente' },        // egípcio

@@ -435,9 +435,9 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
    com `object-fit: contain` sobre `--c-subtle`: uniforme e sem cortar a peça. O
    CDN da Nuvemshop entrega WebP redimensionado trocando o sufixo do arquivo
    (`-320-0.webp`, `-480-0.webp`, `-640-0.webp`), e a vitrine baixa cerca de
-   20 KB por foto. O que cada foto mostra está em `PHOTO_VIEWS`
-   (`src/storefront/config.js`), porque as variantes ainda apontam para as fotos
-   apagadas. Quando alguém vincular as fotos no painel, o vínculo do painel vale.
+   20 KB por foto. No painel, cada cor tem uma foto ligada, a da frente. O que
+   cada foto mostra, inclusive as costas, está em `PHOTO_VIEWS`
+   (`src/storefront/config.js`). Se os dois discordarem, vale o painel.
 
 6. **Descrição:** o HTML da Nuvemshop vem com marcação colada do Word. A
    loja não injeta HTML de terceiros (`dangerouslySetInnerHTML`): converte em
@@ -470,7 +470,6 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
   `TRUST_POINTS` em `src/storefront/config.js`): prazo de troca, cuidados de
   lavagem, formas de pagamento.
 - **Fotos na Nuvemshop:** o Algodão Egípcio tem só a frente, e nenhuma peça tem
-  foto de detalhe. Falta também vincular cada foto à cor no painel e confirmar
-  com o fornecedor o direito de uso comercial.
+  foto de detalhe.
 - Os `alt` das imagens vêm vazios da API; a loja gera um texto a partir do
   nome e da cor. Preencher o alt no painel melhora SEO de imagem.
