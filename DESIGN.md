@@ -4,9 +4,9 @@
 >
 > **Status:** fonte de verdade para novos desenvolvimentos de interface
 >
-> **Versão:** 1.5
+> **Versão:** 1.6
 >
-> **Última atualização:** 6 de setembro de 2026
+> **Última atualização:** 24 de dezembro de 2026
 
 ## 1. Como usar este documento
 
@@ -31,6 +31,12 @@ Quando houver dúvida ou conflito, use esta ordem:
 Uma tela existente pode conter legado. Ao criar algo novo, siga este documento;
 ao alterar algo existente, aproxime-o progressivamente deste sistema sem causar
 uma reescrita desnecessária.
+
+**Páginas públicas (página inicial, blog e loja) são um site só.** Quando duas
+telas divergem na aparência (cor, caixa, espaço entre letras, cabeçalho,
+rodapé), vale a página inicial, que é o que a pessoa vê primeiro. Na função
+(tamanho mínimo de texto, área de toque, raio, contraste), vale este documento,
+e a correção vai para os dois lados.
 
 ### Princípio central
 
@@ -281,6 +287,11 @@ direção de arte própria.
 Regras:
 
 - Títulos usam `letter-spacing: -0.02em`, já definido globalmente.
+- Nas páginas públicas, o título principal usa `-0.056em` com altura de linha
+  0,98, e o título de seção usa de `-0.04em` a `-0.06em`, conforme o tamanho.
+- O sobretítulo das páginas públicas tem 11 px, peso 700 a 800, caixa alta e
+  `0.14em`. É assinatura visual: nada que a pessoa precise ler para decidir fica
+  só nele.
 - Corpo usa entre 1,5 e 1,7 de altura de linha.
 - Títulos usam entre 1,0 e 1,2 de altura de linha.
 - Texto funcional em mobile nunca deve ficar abaixo de 14 px.
@@ -422,6 +433,13 @@ Regras:
 - Imagens não devem desaparecer em fundos escuros; aplique superfície ou borda
   apenas quando houver necessidade funcional.
 
+**Quem escurece e quem não escurece.** O tema escuro é do app. A página inicial e
+a loja ficam sempre claras: a raiz delas usa a classe `.theme-light`, que repete
+os valores claros dos tokens naquele elemento. Assim uma página pública usa os
+mesmos tokens e componentes do app sem precisar de paleta própria. A classe
+também serve para um trecho que precisa ficar claro dentro do app, como a foto
+da peça da loja no provador.
+
 ---
 
 ## 6. Sistema de componentes
@@ -522,6 +540,12 @@ Ainda assim:
 - não devem duplicar novos tokens em CSS de página;
 - precisam manter navegação e rodapé coerentes.
 
+**A página inicial leva à loja desde a primeira tela.** O botão “Loja” fica
+visível no topo em qualquer largura, sem abrir o menu, e a ação principal do hero
+é ir para `/loja`. Entrar no app é a ação secundária. Ao longo da página há mais
+dois convites, um com peças reais e outro no fechamento. Peça e preço vêm da API:
+sem resposta, o bloco fica só com o convite.
+
 ### 7.2 Aplicação autenticada
 
 Dashboard, Guarda-roupa, Chat, Prova virtual, Galeria e Histórico priorizam
@@ -552,27 +576,28 @@ clareza operacional.
 - O CTA deve descrever o próximo passo real; evite “Enviar” quando for possível
   usar “Solicitar contato” ou “Quero conhecer o serviço”.
 
-### 7.5 Loja (protótipo headless)
+### 7.5 Loja
 
 Rotas `/loja` e `/loja/:handle`. Decisões completas em
-`docs/loja-headless-prototipo.md`.
+`docs/loja-headless-prototipo.md` e `docs/loja-revisao-critica.md`.
 
-- **Tokens escopados em `.store`** (`src/pages/store/Store.css`), aprovados
-  pela referência visual da loja: `--store-canvas` `#E8E9EB` (fundo
-  uniforme), `--store-surface` `#FFFFFF` (quadros de foto, painéis),
-  `--store-ink` `#111827` (texto e ação), `--store-muted` `#4B5563` (6,2:1
-  sobre o canvas), `--store-line` `#C9CBD0`, `--store-control` `#6B7280`
-  (borda de controle, 4,8:1 sobre branco) e `--store-alert` `#991B1B` (só
-  texto de estado). Fora de `.store` eles não existem.
-- **Somente tema claro:** a loja não reage ao `.dark` do app.
-- **Fotos de produto:** quadro 11:14, `object-fit: contain`, sem texto sobre
-  a foto, sem degradê.
+- **Mesmo sistema do app e da página inicial.** A loja usa os tokens globais
+  `--c-*`, as mesmas fontes, o mesmo cabeçalho de 69 px, o rodapé preto e a
+  assinatura `JohnSignature`. Não há paleta própria. `Store.css` só define
+  medidas (`--st-gutter`, `--st-radius-*`, `--st-header-h`).
+- **Somente tema claro**, por `.theme-light` na raiz.
+- **Fotos de produto:** quadro 11:14 em `--c-subtle`, `object-fit: contain`, sem
+  texto sobre a foto, sem degradê e sem retoque. O fornecedor entrega recortes
+  transparentes, então o fundo do quadro é o fundo da foto.
 - **Sem azul de interface.** Azul marinho aparece só como amostra da cor do
   produto, sempre acompanhada do nome da cor.
-- **Header sticky que não sobrepõe conteúdo**; toda âncora usa
-  `scroll-margin-top` igual à altura do header.
+- **Header sticky que não sobrepõe conteúdo:** `scroll-padding-top` na página
+  vale para âncora, foco e rolagem.
 - **Preço e estoque só da API.** Sem dado, a interface mostra erro honesto,
-  nunca um valor de exemplo.
+  nunca um valor de exemplo. Uma ação que falha avisa ao lado do botão tocado.
+- **O texto da loja tem uma fonte só** (`src/storefront/config.js`): a tela e a
+  versão sem JavaScript, lida por buscadores e assistentes, usam as mesmas
+  palavras.
 
 ---
 
@@ -881,6 +906,14 @@ Estas diferenças existem hoje, mas não devem ser replicadas:
 - O modal comum ainda não implementa um bottom sheet mobile completo.
 - A biblioteca de ícones é maior do que a necessidade real e deve ser reduzida
   sem mudar a linguagem visual.
+- O botão principal tem versões diferentes: 4 px e caixa alta na página inicial,
+  no blog e na loja; pílula em `common/Button`, `/empresas` e na página 404. O
+  §4.6 pede 4 px. A troca no app inteiro é proposta para um PR próprio.
+- O nome no logotipo também varia entre página inicial, blog, app e páginas
+  comerciais.
+- A página inicial e o blog repetem em `--u-*` os valores dos tokens `--c-*`.
+- Rótulos de botão em caixa alta têm 12 ou 13 px nas páginas públicas, abaixo dos
+  14 px do §4.3. Subir é decisão para todas elas de uma vez.
 
 Ao trabalhar numa área com dívida conhecida, corrija o trecho tocado quando isso
 for seguro e proporcional; não amplie o escopo para uma migração total sem

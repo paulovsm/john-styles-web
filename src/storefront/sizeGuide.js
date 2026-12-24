@@ -82,7 +82,7 @@ export function recommendSize({ height, weight, fit = 'regular', productId, size
         }
     }
 
-    let reason = 'Pelo seu peso, este tamanho veste o tórax sem sobrar nem apertar.';
+    let reason = 'É o tamanho de referência para o seu peso.';
     const tallForSize = h > bands[index].height[1];
     if (tallForSize && index < bands.length - 1) {
         index += 1;

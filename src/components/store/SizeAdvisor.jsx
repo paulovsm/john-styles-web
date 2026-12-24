@@ -176,6 +176,7 @@ export default function SizeAdvisor({ product, color, onPick, onPickVariant, onU
                         )}
                     </div>
                     <p className="st-advisor__note">
+                        A conta é feita no seu aparelho: altura e peso não são enviados nem guardados.
                         Sugestão a partir de medidas de referência para camisetas masculinas. Se não servir, você tem
                         7 dias depois de receber para devolver.
                     </p>

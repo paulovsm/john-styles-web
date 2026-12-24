@@ -1,8 +1,10 @@
 # Loja headless Fleek Authority — proposição do protótipo
 
-> **Status:** proposição (Fase 1) — escrita antes do código. A Fase 2 implementa
-> exatamente o que está aqui; o que mudar durante a implementação volta para
-> este arquivo na seção [Desvios da implementação](#desvios-da-implementação).
+> **Status:** histórico. As seções 1 a 7 são a proposição da Fase 1, escrita
+> antes do código. O que mudou na implementação está em
+> [Desvios da implementação](#desvios-da-implementação). A loja foi lançada em
+> 23/12/2026 (PR 43) e a revisão crítica do dia 24 mudou partes deste desenho:
+> para saber o que vale hoje, leia [`loja-revisao-critica.md`](loja-revisao-critica.md).
 >
 > **Autores:** Claude Code com Napoleon (agente do Guilherme). Revisão: PV.
 >
@@ -348,6 +350,9 @@ Regras:
 
 ### 5.6 Visual
 
+> Substituído em 24/12: a loja usa os tokens globais do app, com fundo branco.
+> Ver `DESIGN.md` §7.5.
+
 - Escopo `.store` com tokens próprios documentados no `DESIGN.md`:
   `--store-canvas: #E8E9EB` (fundo uniforme), `--store-surface: #FFFFFF`
   (cards), `--store-ink: #111827` (texto e ação), `--store-muted` (apoio,
@@ -425,12 +430,14 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
    continuam visíveis (riscados), porque saber que o tamanho existe é
    informação.
 
-5. **Fotos:** todas as imagens são PNG 550 × 700 com fundo transparente
-   (recorte de modelo). O quadro é 11:14 com `object-fit: contain` sobre
-   superfície branca — uniforme e sem cortar a peça. O CDN da Nuvemshop
-   entrega WebP redimensionado trocando o sufixo do arquivo (`-320-0.webp`,
-   `-480-0.webp`, verificado): a vitrine baixa ~20 KB por foto em vez de
-   ~160 KB do PNG.
+5. **Fotos:** desde 23/12 são dez fotos do fornecedor Sua Fábrica, em PNG com
+   fundo transparente, escolhidas e aprovadas pelo Guilherme. O quadro é 11:14
+   com `object-fit: contain` sobre `--c-subtle`: uniforme e sem cortar a peça. O
+   CDN da Nuvemshop entrega WebP redimensionado trocando o sufixo do arquivo
+   (`-320-0.webp`, `-480-0.webp`, `-640-0.webp`), e a vitrine baixa cerca de
+   20 KB por foto. O que cada foto mostra está em `PHOTO_VIEWS`
+   (`src/storefront/config.js`), porque as variantes ainda apontam para as fotos
+   apagadas. Quando alguém vincular as fotos no painel, o vínculo do painel vale.
 
 6. **Descrição:** o HTML da Nuvemshop vem com marcação colada do Word. A
    loja não injeta HTML de terceiros (`dangerouslySetInnerHTML`): converte em
@@ -438,19 +445,19 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
    nunca nos blocos da página inicial) e remove
    "Código do produto / Ref".
 
-7. **Produto acessível por handle:** `GET /products/{handle}` funciona, então
-   a URL da loja usa o mesmo slug da Nuvemshop (`/loja/<handle>`), o que
-   facilita redirecionar as URLs antigas no lançamento.
+7. **Produto pelo endereço:** a URL da loja usa o mesmo slug da Nuvemshop
+   (`/loja/<handle>`), o que facilita redirecionar as URLs antigas. O servidor
+   procura o produto na lista que já tem em memória: endereço inventado não vira
+   consulta à API.
 
 8. **Botões da loja** usam classes próprias (`.st-btn`, raio 4 px, conforme
    `DESIGN.md` §4.6) em vez de `components/common/Button` (pill, dívida
    conhecida). Convergir os dois quando o `Button` adotar o raio do sistema.
 
-9. **Primeira pintura espera o Firebase Auth.** As rotas da loja ficam dentro
-   do `AuthProvider` do `App.jsx`, que só renderiza filhos depois do primeiro
-   `onAuthStateChanged` — o mesmo custo que a landing já paga. Não mudei o
-   `App` para não alterar comportamento existente. Próximo passo de
-   performance: montar a loja fora dos providers do app.
+9. **A loja não espera o Firebase Auth** (desde 24/12). As rotas continuam dentro
+   do `AuthProvider`, mas quem entra por `/loja` vê a página antes da resposta do
+   login. As telas que precisam da sessão esperam por conta própria
+   (`ProtectedRoute`, `AdminRoute`). A página inicial ainda espera.
 
 10. **`/loja#semana` e outras âncoras** só existem depois que o catálogo
     chega; a página rola até a âncora quando os dados carregam.
@@ -462,9 +469,8 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
 - **Validar com a Fleek** os textos de política (`STORE_FAQ`,
   `TRUST_POINTS` em `src/storefront/config.js`): prazo de troca, cuidados de
   lavagem, formas de pagamento.
-- **Fotos na Nuvemshop:** a Camiseta Algodão Egípcio tem uma foto por cor
-  (sem costas/detalhe); a polo tem uma foto de detalhe na cor Verde Escuro,
-  que está sem estoque e aparece na galeria como foto neutra. Reordenar e
-  completar as fotos no painel resolve sem código.
+- **Fotos na Nuvemshop:** o Algodão Egípcio tem só a frente, e nenhuma peça tem
+  foto de detalhe. Falta também vincular cada foto à cor no painel e confirmar
+  com o fornecedor o direito de uso comercial.
 - Os `alt` das imagens vêm vazios da API; a loja gera um texto a partir do
   nome e da cor. Preencher o alt no painel melhora SEO de imagem.

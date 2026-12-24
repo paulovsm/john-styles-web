@@ -26,7 +26,8 @@ export default function PrivacyPolicyPage() {
                     <p>
                         O John Styles é um assistente pessoal de moda que ajuda você a organizar seu
                         guarda-roupa, receber recomendações de estilo e visualizar looks (prova virtual).
-                        Esta política explica quais dados coletamos, como os usamos e seus direitos.
+                        Esta política explica quais dados coletamos, como os usamos e seus direitos. Ela vale
+                        também para a <a href="#loja">loja Fleek Authority</a>.
                     </p>
 
                     <h2>Dados que coletamos</h2>
@@ -92,6 +93,28 @@ export default function PrivacyPolicyPage() {
                         Chaves e credenciais sensíveis ficam apenas no servidor; tokens de acesso à agenda são
                         armazenados de forma restrita e não expostos ao navegador.
                     </p>
+
+                    <h2 id="loja">Loja Fleek Authority</h2>
+                    <p>
+                        Na loja, em fleekauthority.com/loja, você vê preço e estoque, calcula o frete e monta a sacola
+                        sem criar conta.
+                    </p>
+                    <ul>
+                        <li><strong>Sacola</strong>: as peças que você escolhe ficam registradas na Nuvemshop, a
+                            plataforma da loja. No seu aparelho guardamos só o número e o link da sacola, para ela
+                            continuar lá quando você voltar. Para apagar, limpe os dados do site no navegador.</li>
+                        <li><strong>CEP</strong>: quando você calcula o frete, o CEP vai para a Nuvemshop com a peça e a
+                            quantidade, e volta com prazo e preço. Nós não guardamos o CEP.</li>
+                        <li><strong>Altura e peso</strong>: em “Qual meu tamanho?”, a conta é feita no seu aparelho.
+                            Esses números não são enviados nem guardados.</li>
+                        <li><strong>Compra</strong>: os dados de contato, entrega e pagamento são informados por você no
+                            checkout da Nuvemshop. A Fleek recebe os dados do pedido para entregar e atender você.</li>
+                        <li><strong>Dados técnicos</strong>: como em qualquer site, seu endereço IP e o tipo de navegador
+                            chegam a quem entrega a página: a hospedagem do site, a Nuvemshop (catálogo, sacola, frete
+                            e fotos) e o Google (fontes e serviço de login).</li>
+                    </ul>
+                    <p>A loja não usa cookies de publicidade nem ferramentas de análise de navegação.</p>
+                    <p>Dúvidas sobre a loja ou um pedido: <strong>contato@fleekauthority.com</strong>.</p>
 
                     <h2>Contato</h2>
                     <p>Dúvidas sobre esta política: <strong>paulo.victor.moura@accenture.com</strong>.</p>
