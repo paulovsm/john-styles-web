@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FABRIC_GUIDE, displayName } from '../../storefront/config';
-import { productPath } from '../../storefront/seo';
+import { productPath } from '../../storefront/links';
 
 /**
  * "Qual escolher": decision by situation, not a spec sheet. Rows whose product

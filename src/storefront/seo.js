@@ -1,5 +1,6 @@
 import { imageSources, purchasableColors } from './catalog.js';
 import { STORE_INDEXABLE, STORE_NAME, STORE_PATH, displayName, productUse } from './config.js';
+import { productPath } from './links.js';
 
 /**
  * Meta and JSON-LD for the store, shared by the browser (useDocumentMeta) and
@@ -14,10 +15,6 @@ export const STORE_HOME_TITLE = 'Loja Fleek Authority | Básicos para a semana d
 export const STORE_HOME_DESCRIPTION = 'Camisetas de algodão egípcio e tech modal e polo piquet Pima em preto e azul marinho. Escolha o tamanho certo e monte sua semana de trabalho.';
 
 const abs = (path, origin) => new URL(path, origin).href;
-
-export function productPath(product) {
-    return `${STORE_PATH}/${product.handle}`;
-}
 
 function organization(origin) {
     return {

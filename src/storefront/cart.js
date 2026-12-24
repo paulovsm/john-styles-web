@@ -5,9 +5,6 @@ import { parseMoney, shortProductName } from './catalog.js';
  * module only reshapes its answers and decides what the shopper may do next.
  */
 
-/** Line statuses the API reports when the cart asks for more than exists. */
-const BLOCKING_STATUSES = new Set(['out_of_stock', 'insufficient_stock', 'unavailable']);
-
 export function normalizeCart(raw) {
     const cart = raw?.cart ?? raw;
     if (!cart || typeof cart !== 'object' || !cart.id) return null;
@@ -48,9 +45,10 @@ export function normalizeCart(raw) {
     };
 }
 
+/** The API asks clients to treat a status they do not know as not available. */
 export function isLineBlocked(line) {
     if (!line) return false;
-    if (BLOCKING_STATUSES.has(line.status)) return true;
+    if (line.status !== 'available') return true;
     return line.availableQuantity !== null && line.quantity > line.availableQuantity;
 }
 
@@ -74,15 +72,31 @@ export function quantityInCart(cart, variantId) {
         .reduce((sum, line) => sum + line.quantity, 0);
 }
 
+/** Units that exist, from the freshest answer: the bag line's, else the catalog's (null = no ceiling). */
+function unitsThatExist(cart, variantId, catalogStock) {
+    const line = (cart?.lines || []).find((entry) => entry.variantId === variantId);
+    return line?.availableQuantity ?? catalogStock ?? Infinity;
+}
+
 /**
- * How many more units of a variant can go in the cart, from the catalog's
- * real stock. null stock = not managed (no ceiling).
+ * What to send so the bag ends up as the shopper asked. The Storefront API
+ * SETS a line's quantity, it never adds: sending 1 with two in the bag would
+ * leave one. Lines already where they should be are left out.
+ *
+ * @param {object|null} cart the last answer of the API (null = empty bag)
+ * @param {Array<{productId, variantId, quantity, stock?}>} items
+ * @param {'more'|'complete'} intent
+ *   'more'     → what is in the bag plus `quantity` (product page)
+ *   'complete' → at least `quantity` in the bag (the week, so tapping twice does not buy two weeks)
+ * @returns {Array<{productId, variantId, quantity}>} never above the stock, never below what is in the bag
  */
-export function remainingStock(variant, cart) {
-    if (!variant) return 0;
-    if (!variant.available) return 0;
-    if (variant.stock === null) return Infinity;
-    return Math.max(0, variant.stock - quantityInCart(cart, variant.id));
+export function linesToSet(cart, items, intent = 'more') {
+    return items.flatMap(({ productId, variantId, quantity, stock = null }) => {
+        const inBag = quantityInCart(cart, variantId);
+        const wanted = intent === 'complete' ? Math.max(inBag, quantity) : inBag + quantity;
+        const target = Math.min(wanted, unitsThatExist(cart, variantId, stock));
+        return target > inBag ? [{ productId, variantId, quantity: target }] : [];
+    });
 }
 
 export function lineMessage(line) {

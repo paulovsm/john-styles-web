@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { LocalShippingOutlined } from '@mui/icons-material';
 import { fetchShippingOptions, normalizeZip } from '../../storefront/storeApi';
 import { formatDeliveryWindow, formatPrice, formatZip } from '../../storefront/format';
@@ -11,17 +11,17 @@ import { formatDeliveryWindow, formatPrice, formatZip } from '../../storefront/f
 export default function ShippingEstimator({ variant, quantity = 1 }) {
     const [zip, setZip] = useState('');
     const [state, setState] = useState({ status: 'idle' });
+    const inputRef = useRef(null);
     const inputId = useId();
     const errorId = useId();
+    const loading = state.status === 'loading';
 
     const submit = async (event) => {
         event.preventDefault();
-        if (!variant) {
-            setState({ status: 'error', message: 'Escolha cor e tamanho para calcular o frete.' });
-            return;
-        }
+        if (loading) return;
         if (normalizeZip(zip).length !== 8) {
             setState({ status: 'error', message: 'Digite um CEP com 8 números.' });
+            inputRef.current?.focus();
             return;
         }
         setState({ status: 'loading' });
@@ -48,6 +48,7 @@ export default function ShippingEstimator({ variant, quantity = 1 }) {
             </label>
             <div className="st-inline-form">
                 <input
+                    ref={inputRef}
                     id={inputId}
                     className="st-input"
                     type="text"
@@ -60,8 +61,8 @@ export default function ShippingEstimator({ variant, quantity = 1 }) {
                     aria-invalid={state.status === 'error' || undefined}
                     aria-describedby={state.status === 'error' ? errorId : undefined}
                 />
-                <button type="submit" className="st-btn st-btn--outline" disabled={state.status === 'loading'}>
-                    {state.status === 'loading' ? 'Calculando…' : 'Calcular'}
+                <button type="submit" className="st-btn st-btn--outline" aria-disabled={loading || undefined}>
+                    {loading ? 'Calculando…' : 'Calcular'}
                 </button>
             </div>
             <div aria-live="polite">

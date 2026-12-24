@@ -1,6 +1,8 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Straighten } from '@mui/icons-material';
 import { findVariant, purchasableColors } from '../../storefront/catalog';
+import { STORE_CONTACT_EMAIL } from '../../storefront/config';
 import { bandsFor, recommendSize, validateMeasurements } from '../../storefront/sizeGuide';
 
 const FITS = [
@@ -11,19 +13,23 @@ const FITS = [
 
 /**
  * "Qual meu tamanho?" on the product page. Suggests a size from height and
- * weight, selects it when it is in stock, and says plainly when it is not.
+ * weight and selects it when it is in stock in the chosen color. When it is
+ * not, `onUnavailable` clears whatever size was selected before: the button
+ * below must never sell a size other than the one just suggested.
  */
-export default function SizeAdvisor({ product, color, onPick, onPickVariant }) {
+export default function SizeAdvisor({ product, color, onPick, onPickVariant, onUnavailable }) {
     const [open, setOpen] = useState(false);
     const [height, setHeight] = useState('');
     const [weight, setWeight] = useState('');
     const [fit, setFit] = useState('regular');
     const [errors, setErrors] = useState({});
     const [result, setResult] = useState(null);
+    const heightRef = useRef(null);
+    const weightRef = useRef(null);
+    const resultRef = useRef(null);
     const panelId = useId();
     const heightId = useId();
     const weightId = useId();
-    const fitId = useId();
 
     const soldSizes = product.sizes;
     // No table entry for any sold size → no recommender (never guess blindly).
@@ -33,24 +39,36 @@ export default function SizeAdvisor({ product, color, onPick, onPickVariant }) {
         event.preventDefault();
         const nextErrors = validateMeasurements({ height, weight });
         setErrors(nextErrors);
-        if (Object.keys(nextErrors).length) {
+        if (nextErrors.height || nextErrors.weight) {
             setResult(null);
+            (nextErrors.height ? heightRef : weightRef).current?.focus();
             return;
         }
         const recommendation = recommendSize({ height, weight, fit, productId: product.id, sizes: soldSizes });
         if (!recommendation) {
             setResult({ kind: 'none' });
+            onUnavailable?.();
             return;
         }
-        const variant = findVariant(product, color, recommendation.size);
-        if (variant?.available) {
+        if (findVariant(product, color, recommendation.size)?.available) {
             onPick(recommendation.size);
             setResult({ kind: 'ok', ...recommendation });
             return;
         }
         const otherColor = purchasableColors(product)
             .find((entry) => findVariant(product, entry.name, recommendation.size)?.available);
-        setResult({ kind: 'soldout', otherColor: otherColor?.name || null, ...recommendation });
+        onUnavailable?.();
+        setResult({ kind: 'soldout', color, otherColor: otherColor?.name || null, ...recommendation });
+    };
+
+    const takeOtherColor = () => {
+        const { otherColor, size } = result;
+        // The button goes away with this click: the result text takes its focus.
+        flushSync(() => {
+            onPickVariant(otherColor, size);
+            setResult({ kind: 'switched', color: otherColor, size });
+        });
+        resultRef.current?.focus();
     };
 
     return (
@@ -71,6 +89,7 @@ export default function SizeAdvisor({ product, color, onPick, onPickVariant }) {
                         <div className="st-field">
                             <label htmlFor={heightId}>Altura (cm)</label>
                             <input
+                                ref={heightRef}
                                 id={heightId}
                                 className="st-input"
                                 type="number"
@@ -88,6 +107,7 @@ export default function SizeAdvisor({ product, color, onPick, onPickVariant }) {
                         <div className="st-field">
                             <label htmlFor={weightId}>Peso (kg)</label>
                             <input
+                                ref={weightRef}
                                 id={weightId}
                                 className="st-input"
                                 type="number"
@@ -104,8 +124,8 @@ export default function SizeAdvisor({ product, color, onPick, onPickVariant }) {
                         </div>
                     </div>
                     <fieldset className="st-fieldset">
-                        <legend id={fitId}>Como você gosta do caimento?</legend>
-                        <div className="st-choice-row" role="group" aria-labelledby={fitId}>
+                        <legend>Como você gosta do caimento?</legend>
+                        <div className="st-choice-row">
                             {FITS.map((entry) => (
                                 <button
                                     key={entry.value}
@@ -120,7 +140,7 @@ export default function SizeAdvisor({ product, color, onPick, onPickVariant }) {
                         </div>
                     </fieldset>
                     <button type="submit" className="st-btn st-btn--outline">Sugerir tamanho</button>
-                    <div aria-live="polite" className="st-advisor__result">
+                    <div ref={resultRef} tabIndex={-1} aria-live="polite" className="st-advisor__result">
                         {result?.kind === 'ok' && (
                             <p>
                                 <strong>Sugestão: {result.size}.</strong> {result.reason}
@@ -128,36 +148,36 @@ export default function SizeAdvisor({ product, color, onPick, onPickVariant }) {
                                 {' '}Já selecionamos {result.size} para você.
                             </p>
                         )}
+                        {result?.kind === 'switched' && (
+                            <p>
+                                <strong>Tamanho {result.size} em {result.color.toLowerCase()}.</strong>{' '}
+                                Já selecionamos para você.
+                            </p>
+                        )}
                         {result?.kind === 'soldout' && (
                             <p>
                                 <strong>Sugestão: {result.size}.</strong> {result.reason}{' '}
                                 {result.otherColor
-                                    ? `Em ${color.toLowerCase()} esse tamanho esgotou; em ${result.otherColor.toLowerCase()} ainda há.`
+                                    ? `Em ${result.color.toLowerCase()} esse tamanho esgotou; em ${result.otherColor.toLowerCase()} ainda há.`
                                     : 'Esse tamanho está esgotado nesta peça no momento.'}
                             </p>
                         )}
-                        {result?.kind === 'soldout' && result.otherColor && onPickVariant && (
-                            <button
-                                type="button"
-                                className="st-link-btn"
-                                onClick={() => {
-                                    onPickVariant(result.otherColor, result.size);
-                                    setResult({ kind: 'ok', size: result.size, alternative: null, reason: `Trocamos para ${result.otherColor.toLowerCase()}, que tem ${result.size}.` });
-                                }}
-                            >
+                        {result?.kind === 'soldout' && result.otherColor && (
+                            <button type="button" className="st-btn st-btn--outline" onClick={takeOtherColor}>
                                 Escolher {result.otherColor.toLowerCase()} {result.size}
                             </button>
                         )}
                         {result?.kind === 'none' && (
                             <p>
-                                Suas medidas ficam fora da nossa tabela. Escreva para a Fleek antes de comprar e
+                                Suas medidas ficam fora da nossa tabela. Escreva para{' '}
+                                <a href={`mailto:${STORE_CONTACT_EMAIL}`}>{STORE_CONTACT_EMAIL}</a> antes de comprar e
                                 ajudamos a escolher.
                             </p>
                         )}
                     </div>
                     <p className="st-advisor__note">
-                        Sugestão a partir de medidas de referência para camisetas masculinas. Na dúvida entre dois
-                        tamanhos, a troca em 7 dias cobre você.
+                        Sugestão a partir de medidas de referência para camisetas masculinas. Se não servir, você tem
+                        7 dias depois de receber para devolver.
                     </p>
                 </form>
             )}

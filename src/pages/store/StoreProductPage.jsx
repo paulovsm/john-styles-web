@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import ProductGallery from '../../components/store/ProductGallery';
 import ProductCard from '../../components/store/ProductCard';
 import ShippingEstimator from '../../components/store/ShippingEstimator';
@@ -9,19 +9,14 @@ import TryOnEntry from '../../components/store/TryOnEntry';
 import VariantPicker from '../../components/store/VariantPicker';
 import { StoreError } from '../../components/store/StoreStatus';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
-import { defaultSelection, findVariant, galleryFor } from '../../storefront/catalog';
-import { remainingStock } from '../../storefront/cart';
-import { STORE_PATH, displayName, productUse } from '../../storefront/config';
+import { findVariant, galleryFor } from '../../storefront/catalog';
+import { STORE_PATH, TSHIRT_IDS, displayName, productUse } from '../../storefront/config';
 import { costPerUse, formatPrice } from '../../storefront/format';
+import { readChoice, withChoice } from '../../storefront/links';
+import { scrollToMiddle, useFocusOnArrival } from '../../storefront/navigation';
 import { STORE_ROBOTS, productPageMeta } from '../../storefront/seo';
 import { useStoreCart } from '../../storefront/StoreCartContext';
 import { useStoreProduct, useStoreProducts } from '../../storefront/useCatalog';
-
-function initialSelection(product, variantParam) {
-    const fromParam = product.variants.find((variant) => String(variant.id) === variantParam && variant.available);
-    if (fromParam) return { color: fromParam.color, size: fromParam.size };
-    return defaultSelection(product);
-}
 
 /** Shows a compact add-to-bag bar on phones once the main button scrolls away. */
 function useOffscreen(ref) {
@@ -29,8 +24,8 @@ function useOffscreen(ref) {
     useEffect(() => {
         const element = ref.current;
         if (!element || typeof IntersectionObserver === 'undefined') return undefined;
-        // The sticky header covers the top 56 px: a button under it is already out of reach.
-        const headerHeight = 56;
+        // The sticky header covers the top: a button under it is already out of reach.
+        const headerHeight = parseInt(getComputedStyle(element).getPropertyValue('--st-header-h'), 10) || 0;
         const observer = new IntersectionObserver(([entry]) => {
             // Only "scrolled past" counts — not "not reached yet".
             setOffscreen(!entry.isIntersecting && entry.boundingClientRect.top < headerHeight);
@@ -41,54 +36,78 @@ function useOffscreen(ref) {
     return offscreen;
 }
 
+const sentence = (parts, separator) => parts.filter(Boolean).join(separator);
+
 function ProductDetail({ product, related }) {
-    const [params] = useSearchParams();
-    const [selection, setSelection] = useState(() => initialSelection(product, params.get('variante')));
+    const [params, setParams] = useSearchParams();
+    const { state: historyState } = useLocation();
+    const [choice, setChoice] = useState(() => readChoice(product, params));
     const [sizeError, setSizeError] = useState('');
-    const { cart, addItems, busy } = useStoreCart();
+    const [failure, setFailure] = useState('');
+    const [adding, setAdding] = useState(false);
+    const { addItems, busy } = useStoreCart();
+    const titleRef = useRef(null);
     const addRef = useRef(null);
     const pickerRef = useRef(null);
     const showStickyBar = useOffscreen(addRef);
+    useFocusOnArrival(() => titleRef.current);
 
-    const { color, size } = selection;
+    const { color, size, message } = choice;
     const variant = findVariant(product, color, size);
     const gallery = useMemo(() => galleryFor(product, color), [product, color]);
     const name = displayName(product);
     const price = variant?.price ?? product.priceMin;
     const compareAt = variant?.compareAtPrice ?? null;
     const perUse = costPerUse(price);
-    const left = remainingStock(variant, cart);
+    // Shipping is quoted per piece: before a size is chosen, the first one in stock in the color answers.
+    const quoted = variant?.available ? variant : product.variants.find((entry) => entry.color === color && entry.available);
+
+    /** The choice also goes to the address, so reloading, sharing or coming back finds the same piece. */
+    const choose = (nextColor, nextSize, note = '') => {
+        setChoice({ color: nextColor, size: nextSize, message: note });
+        setSizeError('');
+        setFailure('');
+        setParams(
+            (current) => withChoice(current, product, { color: nextColor, size: nextSize }),
+            { replace: true, state: historyState, preventScrollReset: true },
+        );
+    };
 
     const chooseColor = (nextColor) => {
         // Keep the size when it exists in the new color; otherwise clear it so nobody buys by accident.
-        const keep = findVariant(product, nextColor, size)?.available;
-        setSelection({ color: nextColor, size: keep ? size : null });
-        setSizeError('');
-    };
-
-    const chooseSize = (nextSize) => {
-        setSelection((current) => ({ ...current, size: nextSize }));
-        setSizeError('');
-    };
-
-    const add = () => {
-        const fail = (message) => {
-            setSizeError(message);
-            // The sticky bar can be tapped far below the picker: bring the problem into view.
-            pickerRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-        };
-        if (!variant || !variant.available) {
-            fail('Escolha um tamanho disponível.');
+        if (!size || findVariant(product, nextColor, size)?.available) {
+            choose(nextColor, size);
             return;
         }
-        if (left <= 0) {
-            fail('Você já tem na sacola todas as unidades disponíveis deste tamanho.');
-            return;
-        }
-        addItems([{ productId: product.id, variantId: variant.id, quantity: 1 }], { label: `${name} ${color} ${size}` });
+        choose(nextColor, null, `Em ${nextColor.toLowerCase()}, o tamanho ${size} está esgotado. Escolha outro.`);
     };
 
-    const addLabel = !product.available ? 'Esgotado' : 'Adicionar à sacola';
+    const add = async () => {
+        if (busy) return;
+        setFailure('');
+        if (!variant?.available) {
+            setSizeError('Escolha um tamanho para adicionar.');
+            // The sticky bar can be tapped far below the sizes: bring them into view.
+            scrollToMiddle(pickerRef.current);
+            pickerRef.current?.querySelector('.st-choice--size:not(:disabled)')?.focus({ preventScroll: true });
+            return;
+        }
+        setAdding(true);
+        const result = await addItems(
+            [{ productId: product.id, variantId: variant.id, quantity: 1, stock: variant.stock }],
+            { label: sentence([name, color, size], ', ') },
+        );
+        setAdding(false);
+        if (result.status === 'already') setFailure('Você já tem na sacola todas as unidades disponíveis deste tamanho.');
+        if (result.status === 'failed') setFailure(`Não conseguimos adicionar. ${result.message}`);
+    };
+
+    const needsSize = product.sizes.length > 0 && !size;
+    const addLabel = size ? `Adicionar tamanho ${size} à sacola` : 'Adicionar à sacola';
+    const buttonText = (ready) => {
+        if (adding) return 'Adicionando…';
+        return needsSize ? 'Escolha o tamanho' : ready;
+    };
 
     return (
         <>
@@ -101,42 +120,45 @@ function ProductDetail({ product, related }) {
 
             <div className="st-product st-shell">
                 <div className="st-product__media">
-                    <ProductGallery images={gallery} name={name} colorName={color} />
+                    <ProductGallery images={gallery} product={product} name={name} />
                 </div>
 
                 <div className="st-product__info">
-                    <h1 className="st-product__title">{name}</h1>
-                    {productUse(product) && <p className="st-product__use">{productUse(product)}</p>}
+                    <h1 ref={titleRef} tabIndex={-1} className="st-product__title">{name}</h1>
                     <p className="st-product__price">
                         {compareAt && <s aria-label={`De ${formatPrice(compareAt)}`}>{formatPrice(compareAt)}</s>}
                         <span>{formatPrice(price)}</span>
                     </p>
-
-                    {product.available ? (
-                        <div ref={pickerRef}>
-                        <VariantPicker
-                            product={product}
-                            color={color}
-                            size={size}
-                            onColor={chooseColor}
-                            onSize={chooseSize}
-                            sizeError={sizeError}
-                        />
-                        </div>
-                    ) : (
-                        <p className="st-soldout" role="status">Esta peça está esgotada em todas as cores e tamanhos.</p>
+                    {productUse(product) && <p className="st-product__use">{productUse(product)}</p>}
+                    {TSHIRT_IDS.includes(product.id) && (
+                        <p className="st-product__compare">
+                            <Link to={`${STORE_PATH}#qual-escolher`}>Em dúvida entre as duas camisetas? Compare</Link>
+                        </p>
                     )}
 
-                    {product.available && (
-                        <SizeAdvisor
-                            product={product}
-                            color={color}
-                            onPick={chooseSize}
-                            onPickVariant={(nextColor, nextSize) => {
-                                setSelection({ color: nextColor, size: nextSize });
-                                setSizeError('');
-                            }}
-                        />
+                    {product.available ? (
+                        <>
+                            <div ref={pickerRef}>
+                                <VariantPicker
+                                    product={product}
+                                    color={color}
+                                    size={size}
+                                    onColor={chooseColor}
+                                    onSize={(nextSize) => choose(color, nextSize)}
+                                    sizeError={sizeError}
+                                    message={message}
+                                />
+                            </div>
+                            <SizeAdvisor
+                                product={product}
+                                color={color}
+                                onPick={(nextSize) => choose(color, nextSize)}
+                                onPickVariant={choose}
+                                onUnavailable={() => { if (size) choose(color, null); }}
+                            />
+                        </>
+                    ) : (
+                        <p className="st-soldout" role="status">Esta peça está esgotada em todas as cores e tamanhos.</p>
                     )}
 
                     <button
@@ -144,12 +166,14 @@ function ProductDetail({ product, related }) {
                         type="button"
                         className="st-btn st-btn--primary st-btn--block st-product__add"
                         onClick={add}
-                        disabled={!product.available || busy}
+                        disabled={!product.available}
+                        aria-disabled={busy || undefined}
                     >
-                        {addLabel}
+                        {product.available ? buttonText(addLabel) : 'Esgotado'}
                     </button>
+                    {failure && !showStickyBar && <p className="st-field-error" role="alert">{failure}</p>}
 
-                    {product.available && <ShippingEstimator variant={variant?.available ? variant : null} />}
+                    {quoted && <ShippingEstimator variant={quoted} />}
 
                     {perUse && (
                         <p className="st-cost">
@@ -157,7 +181,7 @@ function ProductDetail({ product, related }) {
                         </p>
                     )}
 
-                    <TryOnEntry productName={name} />
+                    <TryOnEntry product={product} color={color} size={size} />
 
                     {(product.description.length > 0 || product.composition) && (
                         <section className="st-product__section" aria-labelledby="descricao-titulo">
@@ -190,23 +214,42 @@ function ProductDetail({ product, related }) {
                         ))}
                     </div>
                     <p className="st-section__more">
-                        <Link to={`${STORE_PATH}#semana`}>Montar a semana inteira no seu tamanho</Link>
+                        <Link to={`${STORE_PATH}#semana`} state={{ size }}>Montar a semana inteira no seu tamanho</Link>
                     </p>
                 </section>
             )}
 
             {product.available && showStickyBar && (
                 <div className="st-sticky-buy">
+                    {failure && <p className="st-field-error" role="alert">{failure}</p>}
                     <div className="st-sticky-buy__info">
                         <span className="st-sticky-buy__name">{name}</span>
-                        <span>{[color, size].filter(Boolean).join(' · ')} · {formatPrice(price)}</span>
+                        <span>{sentence([formatPrice(price), color, size], ' · ')}</span>
                     </div>
-                    <button type="button" className="st-btn st-btn--primary" onClick={add} disabled={busy}>
-                        Adicionar
+                    <button
+                        type="button"
+                        className="st-btn st-btn--primary"
+                        onClick={add}
+                        aria-label={needsSize || adding ? undefined : addLabel}
+                        aria-disabled={busy || undefined}
+                    >
+                        {buttonText('Adicionar')}
                     </button>
                 </div>
             )}
         </>
+    );
+}
+
+/** The page has no piece to show: says why, with the title focused for whoever came by a link. */
+function ProductProblem({ title, children }) {
+    const titleRef = useRef(null);
+    useFocusOnArrival(() => titleRef.current);
+    return (
+        <div className="st-shell st-section st-problem">
+            <h1 ref={titleRef} tabIndex={-1} className="st-product__title">{title}</h1>
+            {children}
+        </div>
     );
 }
 
@@ -238,17 +281,15 @@ export default function StoreProductPage() {
                 </div>
             )}
             {state.status === 'error' && state.code === 'NOT_FOUND' && (
-                <div className="st-shell st-section">
-                    <h1 className="st-product__title">Peça não encontrada</h1>
+                <ProductProblem title="Peça não encontrada">
                     <p className="st-muted">Ela pode ter saído da loja. As peças disponíveis estão na página inicial.</p>
                     <Link className="st-btn st-btn--primary" to={STORE_PATH}>Ver as peças</Link>
-                </div>
+                </ProductProblem>
             )}
             {state.status === 'error' && state.code !== 'NOT_FOUND' && (
-                <div className="st-shell st-section">
-                    <h1 className="st-product__title">Loja indisponível</h1>
+                <ProductProblem title="Loja indisponível">
                     <StoreError title="Não conseguimos carregar esta peça agora." onRetry={state.retry} />
-                </div>
+                </ProductProblem>
             )}
             {state.status === 'ready' && <ProductDetail key={state.data.id} product={state.data} related={related} />}
         </main>

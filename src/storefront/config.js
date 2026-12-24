@@ -1,7 +1,8 @@
 /**
- * Editorial configuration of the store prototype. Commercial data (price,
- * stock, images, variants) never lives here: it always comes from the
- * Storefront API. This file only holds words the Fleek team writes.
+ * Editorial configuration of the store. Commercial data (price, stock, images,
+ * variants) never lives here: it always comes from the Storefront API. This
+ * file holds what the Fleek team writes or decides, including the two facts
+ * the API gets wrong or leaves out today (composition and photo colors).
  */
 
 /**
@@ -24,6 +25,42 @@ export const PRODUCT_IDS = Object.freeze({
 
 export const SHOWCASE_ORDER = [PRODUCT_IDS.egyptian, PRODUCT_IDS.modal, PRODUCT_IDS.polo];
 
+/** The two T-shirts people hesitate between; "Qual escolher" on the store home compares them. */
+export const TSHIRT_IDS = [PRODUCT_IDS.egyptian, PRODUCT_IDS.modal];
+
+/**
+ * Composition: the partners decided on 23/12/2026 that the supplier's figures
+ * (Sua Fábrica) prevail over the ones in the Nuvemshop panel. The physical
+ * label has yet to confirm them. `outdated` holds the percentages the panel
+ * stated on that day: if it ever states others, someone corrected it on
+ * purpose, and the panel is right again. The modal needs no entry, because
+ * the panel and the supplier agree (91/9).
+ */
+export const COMPOSITION_DECISIONS = Object.freeze({
+    [PRODUCT_IDS.egyptian]: { outdated: '100', shown: '93% algodão egípcio, 7% elastano' },
+    [PRODUCT_IDS.polo]: { outdated: '97/3', shown: '95% algodão Pima, 5% elastano' },
+});
+
+/**
+ * What each photo shows. Nuvemshop ties a photo to a color through the
+ * variant's `image_id`, but the supplier photos uploaded on 23/12/2026 are not
+ * tied yet (the variants still point at deleted photos), so every color would
+ * show the first photo. Each one was checked by eye. A tie made in the panel
+ * wins over this map; a photo in neither is treated as having no color.
+ */
+export const PHOTO_VIEWS = Object.freeze({
+    1350900973: { color: 'Preto', view: 'frente' },        // egípcio
+    1350901010: { color: 'Azul Marinho', view: 'frente' },
+    1350901032: { color: 'Preto', view: 'frente' },        // tech modal
+    1350901068: { color: 'Preto', view: 'costas' },
+    1350901091: { color: 'Azul Marinho', view: 'frente' },
+    1350901122: { color: 'Azul Marinho', view: 'costas' },
+    1350901173: { color: 'Preto', view: 'frente' },        // polo
+    1350901224: { color: 'Preto', view: 'costas' },
+    1350901277: { color: 'Azul Marinho', view: 'frente' },
+    1350901329: { color: 'Azul Marinho', view: 'costas' },
+});
+
 /**
  * Short display name and one line of use per product. A product without an
  * entry falls back to the API name and shows no "use" line.
@@ -32,12 +69,12 @@ export const PRODUCT_EDITORIAL = Object.freeze({
     [PRODUCT_IDS.egyptian]: {
         displayName: 'Camiseta Algodão Egípcio',
         shortLabel: 'Algodão Egípcio',
-        use: 'Encorpada e estruturada: a camiseta que segura uma reunião importante.',
+        use: 'Caimento estruturado e toque suave: a camiseta que segura uma reunião importante.',
     },
     [PRODUCT_IDS.modal]: {
         displayName: 'Camiseta Tech Modal',
         shortLabel: 'Tech Modal',
-        use: 'Leve, com elastano: atravessa deslocamento, ar-condicionado e fim de dia.',
+        use: 'Leve e respirável: atravessa deslocamento, agenda cheia e fim de dia.',
     },
     [PRODUCT_IDS.polo]: {
         displayName: 'Polo Piquet Pima Lisa',
@@ -59,6 +96,13 @@ export function productUse(product) {
     return PRODUCT_EDITORIAL[product?.id]?.use || '';
 }
 
+/** "Camiseta Tech Modal em preto, costas". Names the color only when it is known. */
+export function photoAlt(product, image) {
+    if (image?.alt) return image.alt;
+    const color = image?.color ? ` em ${image.color.toLowerCase()}` : '';
+    return `${displayName(product)}${color}${image?.view ? `, ${image.view}` : ''}`;
+}
+
 /** Orders a product list: known products first (showcase order), new ones after. */
 export function sortForShowcase(products = []) {
     const rank = (product) => {
@@ -70,24 +114,24 @@ export function sortForShowcase(products = []) {
 
 /**
  * "Qual escolher": decision by situation. Each row points to one product.
- * Claims are generic properties of the fibres; composition figures are shown
- * from the API description, never typed here.
+ * All three fabrics have elastane, so it never sets one piece apart here, and
+ * composition figures stay on the product page.
  */
 export const FABRIC_GUIDE = Object.freeze([
     {
         situation: 'Dia quente, deslocamento, agenda corrida',
         productId: PRODUCT_IDS.modal,
-        reason: 'Modal com elastano é leve, respira e acompanha o movimento sem perder o caimento.',
+        reason: 'O modal é leve e respira, e a malha acompanha o movimento sem perder o caimento.',
     },
     {
         situation: 'Reunião com cliente ou apresentação',
         productId: PRODUCT_IDS.egyptian,
-        reason: 'Algodão de fibra longa dá toque macio e uma estrutura que não “desmancha” no corpo.',
+        reason: 'Veste com mais estrutura e dá presença sem pedir camisa.',
     },
     {
-        situation: 'Escritório com ar-condicionado, por baixo de blazer',
+        situation: 'Por baixo do blazer',
         productId: PRODUCT_IDS.egyptian,
-        reason: 'Mais encorpada, mantém a linha sob outra peça e não marca.',
+        reason: 'Lisa e de gola redonda, fica limpa sob a lapela e mantém a linha.',
     },
     {
         situation: 'Precisa de um degrau a mais de formalidade',
@@ -98,20 +142,22 @@ export const FABRIC_GUIDE = Object.freeze([
 
 /** Short trust strip under the showcase; details live in the FAQ. */
 export const TRUST_POINTS = Object.freeze([
-    { id: 'exchange', title: 'Troca em 7 dias', text: 'Não serviu? Você tem 7 dias após receber para trocar ou devolver.' },
+    { id: 'exchange', title: 'Devolução em 7 dias', text: 'Não serviu? Você tem 7 dias depois de receber para devolver a peça.' },
     { id: 'payment', title: 'Pix, cartão ou boleto', text: 'Pagamento no checkout seguro da Nuvemshop.' },
-    { id: 'shipping', title: 'Frete pelo CEP', text: 'Calcule prazo e valor antes de finalizar.' },
+    { id: 'shipping', title: 'Frete pelo CEP', text: 'Calcule prazo e valor na página de cada peça.' },
 ]);
 
 /**
- * FAQ. Statements here are policy, so every one of them needs the Fleek team's
- * sign-off before launch (flagged in docs/loja-headless-prototipo.md).
+ * FAQ. Statements here are policy and stay provisional until the Fleek team
+ * signs each one off (docs/loja-headless-prototipo.md). The law gives seven
+ * days to give up a purchase made online (CDC, art. 49); an exchange is a
+ * courtesy that depends on stock, so the two are never described as one.
  */
 export const STORE_FAQ = Object.freeze([
     {
         id: 'troca',
-        question: 'Como funciona a troca?',
-        answer: `Você tem 7 dias corridos após o recebimento para pedir troca ou devolução, como prevê o Código de Defesa do Consumidor. Escreva para ${STORE_CONTACT_EMAIL} com o número do pedido e combinamos o envio.`,
+        question: 'Posso devolver ou trocar?',
+        answer: `Você tem 7 dias corridos depois de receber para devolver a peça e ter o dinheiro de volta, sem explicar o motivo, como prevê o Código de Defesa do Consumidor. Escreva para ${STORE_CONTACT_EMAIL} com o número do pedido. Se preferir trocar o tamanho ou a cor, escreva para o mesmo e-mail: a troca depende do estoque.`,
     },
     {
         id: 'pagamento',
@@ -121,7 +167,7 @@ export const STORE_FAQ = Object.freeze([
     {
         id: 'prazo',
         question: 'Qual o prazo de entrega?',
-        answer: 'Depende do CEP e da modalidade. Use “Calcular frete” na página da peça para ver as opções reais antes de comprar.',
+        answer: 'Depende do CEP e da modalidade. Use “Calcular frete e prazo” na página da peça para ver as opções reais antes de comprar.',
     },
     {
         id: 'tamanho',
@@ -131,7 +177,7 @@ export const STORE_FAQ = Object.freeze([
     {
         id: 'cuidados',
         question: 'Como lavar para durar?',
-        answer: 'Lave do avesso, em água fria, sem alvejante, e seque à sombra. Evite secadora: ela encurta a vida do elastano e do algodão de fibra longa.',
+        answer: 'Siga a etiqueta da peça. Em geral, lave do avesso, em água fria e sem alvejante, e seque à sombra. Evite a secadora: o calor desgasta o elastano da malha.',
     },
     {
         id: 'contato',
