@@ -57,9 +57,10 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
     // Set once the item's stored original no longer applies: the user reverted
     // to it (they are already looking at it) or replaced the photo with another.
     const [storedOriginalDiscarded, setStoredOriginalDiscarded] = useState(false);
-    // The model takes long enough for the user to drop the photo or open another
-    // piece. Its answer only counts while this still holds the run it came from.
-    const cleanupRun = useRef(0);
+    // Changes whenever the form moves on to another photo. The model takes long
+    // enough for the user to open another piece, and its answer belongs to the
+    // one it was asked about.
+    const formVisit = useRef(0);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState('');
 
@@ -83,9 +84,12 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
         brand: ''
     });
 
-    const abandonCleanup = () => {
-        cleanupRun.current += 1;
+    const abandonAI = () => {
+        formVisit.current += 1;
+        setAnalyzing(false);
+        setAnalyzeError('');
         setCleaning(false);
+        setCleanupError('');
     };
 
     const closeCropper = () => {
@@ -129,11 +133,10 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
                 setStoredOriginalDiscarded(false);
             }
             setPhotoError('');
-            setCleanupError('');
         } else {
             closeCropper();
         }
-        abandonCleanup();
+        abandonAI();
     }, [isOpen, item]);
 
     const handleFileChange = (e) => {
@@ -185,13 +188,19 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
         }
     };
 
-    const handleAnalyze = async () => {
-        if (!file) return;
+    // Editing an existing item hands us a stored URL and no File, so the photo
+    // on screen may have to be pulled back down before the AI can see it.
+    const loadPhoto = async () => file || fileFromUrl(preview);
 
+    const handleAnalyze = async () => {
+        if (!file && !preview) return;
+
+        const visit = formVisit.current;
         setAnalyzing(true);
         setAnalyzeError('');
         try {
-            const analysis = await geminiService.analyzeImage(file, i18n.language);
+            const analysis = await geminiService.analyzeImage(await loadPhoto(), i18n.language);
+            if (visit !== formVisit.current) return;
 
             const analyzedType = normalizeGarmentType(analysis.type);
             setFormData(prev => ({
@@ -205,13 +214,14 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
             }));
         } catch (error) {
             console.error("Analysis failed", error);
+            if (visit !== formVisit.current) return;
             setAnalyzeError(
                 error.code === 'LIMIT_REACHED'
                     ? t('wardrobe.errors.limitReached')
                     : t('wardrobe.errors.analysisFailed', 'Não foi possível preencher os dados. Tente novamente.')
             );
         } finally {
-            setAnalyzing(false);
+            if (visit === formVisit.current) setAnalyzing(false);
         }
     };
 
@@ -232,18 +242,13 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
     const handleCleanUpPhoto = async () => {
         if (!file && !preview) return;
 
-        cleanupRun.current += 1;
-        const run = cleanupRun.current;
+        const visit = formVisit.current;
         setCleaning(true);
         setCleanupError('');
         try {
             // Cleaning again starts over from the photo the user took: fed its
             // own output, the model drifts further from the garment every time.
-            // Editing an existing item hands us a stored URL and no File, so the
-            // photo may have to be pulled back down before it can be cleaned.
-            const source = canRestoreOriginal
-                ? await loadOriginal()
-                : file || await fileFromUrl(preview);
+            const source = await (canRestoreOriginal ? loadOriginal() : loadPhoto());
             const cleanedDataUrl = await geminiService.cleanUpPhoto(source, formData.type);
             const response = await fetch(cleanedDataUrl);
             const cleanedBlob = await response.blob();
@@ -252,7 +257,7 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
             // real transparency, which JPEG would encode as black.
             const flattened = await flattenOnBackground(cleanedBlob);
             const compressed = await compressImage(flattened);
-            if (run !== cleanupRun.current) return;
+            if (visit !== formVisit.current) return;
 
             // An original already in Storage stays where it is: stashing it here
             // would only upload the same photo over itself on save.
@@ -260,14 +265,14 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
             await applyPhoto(compressed);
         } catch (error) {
             console.error('Photo cleanup failed', error);
-            if (run !== cleanupRun.current) return;
+            if (visit !== formVisit.current) return;
             setCleanupError(
                 error.code === 'LIMIT_REACHED'
                     ? t('wardrobe.errors.limitReached')
                     : t('wardrobe.errors.cleanupFailed')
             );
         } finally {
-            if (run === cleanupRun.current) setCleaning(false);
+            if (visit === formVisit.current) setCleaning(false);
         }
     };
 
@@ -374,7 +379,7 @@ export default function AddItemModal({ isOpen, onClose, onSave, item }) {
                                 <img src={preview} alt={t('wardrobe.addModal.previewAlt', 'Prévia da peça selecionada')} className="mx-auto h-48 object-cover rounded-md" style={{ imageOrientation: 'from-image' }} />
                                 <button
                                     type="button"
-                                    onClick={(e) => { e.stopPropagation(); setFile(null); setThumbnailFile(null); setPreview(''); setPhotoError(''); setOriginalPhoto(null); setStoredOriginalDiscarded(true); setCleanupError(''); abandonCleanup(); }}
+                                    onClick={(e) => { e.stopPropagation(); setFile(null); setThumbnailFile(null); setPreview(''); setPhotoError(''); setOriginalPhoto(null); setStoredOriginalDiscarded(true); abandonAI(); }}
                                     aria-label={t('common.remove', 'Remover')}
                                     className="absolute top-0 right-0 -mt-2 -mr-2 grid place-items-center h-11 w-11 bg-white-pure rounded-full shadow-md text-grey-medium hover:text-status-error-content active:text-status-error-content z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
                                 >

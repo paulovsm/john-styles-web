@@ -233,7 +233,8 @@ describe('AddItemModal photo sources', () => {
     });
 });
 
-describe('AddItemModal photo cleanup', () => {
+describe('AddItemModal AI actions', () => {
+    const FILL_IN = 'wardrobe.addModal.analyzeAI';
     const CLEAN = 'wardrobe.addModal.cleanUpPhoto';
     const CLEAN_AGAIN = 'wardrobe.addModal.cleanUpPhotoAgain';
     const RESTORE = 'wardrobe.addModal.restoreOriginalPhoto';
@@ -250,6 +251,26 @@ describe('AddItemModal photo cleanup', () => {
     const otherItem = { ...cleanedItem, id: 'polo-1', name: 'Polo', image: 'https://example.com/polo.jpg', originalImageUrl: '', type: 'polo' };
     const button = (name) => screen.getByRole('button', { name });
     const shownPhoto = () => screen.getByRole('img', { name: 'wardrobe.addModal.previewAlt' }).getAttribute('src');
+    const nameField = () => screen.getByRole('textbox', { name: 'wardrobe.addModal.name' });
+    const modal = (props) => <AddItemModal onClose={() => {}} onSave={() => {}} {...props} />;
+
+    /** Closes the first piece and opens another while the AI is still working. */
+    async function openAnotherPieceDuring(user, action, aiCall) {
+        let answer;
+        aiCall.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        const { rerender } = render(modal({ isOpen: true, item: cleanedItem }));
+        await user.click(button(action));
+        await waitFor(() => expect(aiCall).toHaveBeenCalledTimes(1));
+        rerender(modal({ isOpen: false, item: null }));
+        rerender(modal({ isOpen: true, item: otherItem }));
+        // Nor does the other piece look busy with work it never asked for.
+        expect(button(CLEAN)).toBeEnabled();
+        expect(button(FILL_IN)).toBeEnabled();
+        return async (value) => {
+            answer(value);
+            await new Promise((resolve) => { setTimeout(resolve, 20); });
+        };
+    }
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -311,26 +332,66 @@ describe('AddItemModal photo cleanup', () => {
         expect(button(RESTORE)).toBeEnabled();
     });
 
-    it('does not put a late answer on the piece opened in the meantime', async () => {
+    it('does not put a late photo on the piece opened in the meantime', async () => {
+        const answer = await openAnotherPieceDuring(userEvent.setup(), CLEAN_AGAIN, geminiMocks.cleanUpPhoto);
+
+        await answer('data:image/png;base64,AAAA');
+
+        expect(imageMocks.flattenOnBackground).toHaveBeenCalled();
+        expect(imageMocks.createWardrobeThumbnail).not.toHaveBeenCalled();
+        expect(shownPhoto()).toBe(otherItem.image);
+    });
+
+    it('fills in the details of a saved item from the photo it already has', async () => {
         const user = userEvent.setup();
-        let answer;
-        geminiMocks.cleanUpPhoto.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
-        const modal = (props) => <AddItemModal onClose={() => {}} onSave={() => {}} {...props} />;
+        const onSave = vi.fn();
+        geminiMocks.analyzeImage.mockResolvedValue({ name: 'Camiseta azul', type: 'tshirt', color: 'Azul', style: 'Casual', brand: null });
+        render(modal({ isOpen: true, item: { ...otherItem, brand: 'John' }, onSave }));
+
+        await user.click(button(FILL_IN));
+        await waitFor(() => expect(nameField()).toHaveValue('Camiseta azul'));
+        const [photo, language] = geminiMocks.analyzeImage.mock.calls[0];
+        expect(photo.name).toBe(otherItem.image);
+        expect(language).toBe('pt');
+
+        await user.click(button(SAVE));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        expect(onSave.mock.calls[0][0]).toEqual(expect.objectContaining({
+            name: 'Camiseta azul',
+            type: 'tshirt',
+            colors: ['Azul'],
+            styles: ['Casual'],
+            // What the AI could not see stays as it was.
+            brand: 'John',
+            image: otherItem.image,
+        }));
+        // The photo did not change, so there is nothing to upload.
+        expect(storageMocks.uploadImage).not.toHaveBeenCalled();
+    });
+
+    it('keeps the details when the saved photo cannot be read, and the error to that piece', async () => {
+        const user = userEvent.setup();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        imageMocks.fileFromUrl.mockRejectedValue(new Error('offline'));
         const { rerender } = render(modal({ isOpen: true, item: cleanedItem }));
 
-        await user.click(button(CLEAN_AGAIN));
-        await waitFor(() => expect(geminiMocks.cleanUpPhoto).toHaveBeenCalledTimes(1));
-        rerender(modal({ isOpen: false, item: null }));
+        await user.click(button(FILL_IN));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('wardrobe.errors.analysisFailed');
+        expect(geminiMocks.analyzeImage).not.toHaveBeenCalled();
+        expect(nameField()).toHaveValue(cleanedItem.name);
+        expect(button(FILL_IN)).toBeEnabled();
+
         rerender(modal({ isOpen: true, item: otherItem }));
-        // Nor does the other piece look busy with a cleanup it never asked for.
-        expect(button(CLEAN)).toBeEnabled();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
 
-        const applied = imageMocks.createWardrobeThumbnail.mock.calls.length;
-        answer('data:image/png;base64,AAAA');
-        await waitFor(() => expect(imageMocks.flattenOnBackground).toHaveBeenCalled());
-        await new Promise((resolve) => { setTimeout(resolve, 20); });
+    it('does not fill in the piece opened in the meantime with a late answer', async () => {
+        const answer = await openAnotherPieceDuring(userEvent.setup(), FILL_IN, geminiMocks.analyzeImage);
 
-        expect(imageMocks.createWardrobeThumbnail).toHaveBeenCalledTimes(applied);
-        expect(shownPhoto()).toBe(otherItem.image);
+        await answer({ name: 'Blazer azul', type: 'blazer' });
+
+        expect(nameField()).toHaveValue(otherItem.name);
+        expect(screen.getByRole('combobox', { name: 'wardrobe.addModal.garmentType' })).toHaveValue('polo');
     });
 });
