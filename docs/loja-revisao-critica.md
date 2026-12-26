@@ -88,6 +88,28 @@ polo azul marinho livre.
 Em M continua com mais marinho porque não há outro preto. Repor preto em M é o que
 muda isso.
 
+## Desconto progressivo
+
+Promoção da Nuvemshop, na loja inteira, com peças combinadas entre produtos:
+
+| Peças na sacola | Desconto | Camiseta (R$ 169,90) | Polo (R$ 249,99) |
+|---|---|---|---|
+| 1 ou 2 | – | R$ 169,90 | R$ 249,99 |
+| 3 ou 4 | 16% | R$ 142,72 | R$ 209,99 |
+| 5 ou mais | 20% | R$ 135,92 | R$ 199,99 |
+
+- **Onde aparece:** faixa e cartões de `/loja`, página da peça, "Monte sua
+  semana", sacola e a versão sem JavaScript.
+- **Regra num lugar só:** faixas em `DISCOUNT_TIERS` (`src/storefront/config.js`),
+  contas em `src/storefront/discount.js`. O preço base vem sempre da API.
+- **Quem desconta de verdade é a Nuvemshop.** A API não publica a regra da
+  promoção. Mudou ou acabou no painel, é preciso mudar `DISCOUNT_TIERS` também.
+- **Conta:** o desconto sai do subtotal de todas as peças, arredondado uma vez. O
+  preço por peça é arredondado à parte, então preço por peça vezes quantidade pode
+  diferir do total em um centavo (3 camisetas: total de R$ 428,15).
+- **Na sacola:** se a API já responder com um desconto, vale o número dela, sem
+  descontar duas vezes.
+
 ## Loja → provador
 
 **Causa:** o link abria o provador comum. O botão de gerar precisa de uma foto e

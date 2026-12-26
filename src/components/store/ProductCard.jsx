@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import TierPrices from './TierPrices';
 import { availableSizes, defaultColor, imageForColor, imageSources, purchasableColors } from '../../storefront/catalog';
 import { displayName, photoAlt, productUse } from '../../storefront/config';
 import { formatPriceRange } from '../../storefront/format';
@@ -45,6 +46,7 @@ export default function ProductCard({ product, headingLevel = 3, eager = false, 
                 <p className="st-card__price">
                     {product.available ? formatPriceRange(product.priceMin, product.priceMax) : 'Esgotado'}
                 </p>
+                {product.available && !compact && <TierPrices min={product.priceMin} max={product.priceMax} />}
                 {colors.length > 0 && (
                     <ul className="st-card__stock" aria-label="Cores e tamanhos em estoque">
                         {colors.map((color) => {

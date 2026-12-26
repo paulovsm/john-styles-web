@@ -5,12 +5,13 @@ import ProductCard from '../../components/store/ProductCard';
 import ShippingEstimator from '../../components/store/ShippingEstimator';
 import SizeAdvisor from '../../components/store/SizeAdvisor';
 import StoreFaq from '../../components/store/StoreFaq';
+import TierPrices from '../../components/store/TierPrices';
 import TryOnEntry from '../../components/store/TryOnEntry';
 import VariantPicker from '../../components/store/VariantPicker';
 import { StoreError } from '../../components/store/StoreStatus';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
 import { findVariant, galleryFor } from '../../storefront/catalog';
-import { PRODUCT_FAQ_IDS, STORE_PATH, TSHIRT_IDS, displayName, productKind, productUse } from '../../storefront/config';
+import { DISCOUNT_COPY, PRODUCT_FAQ_IDS, STORE_PATH, TSHIRT_IDS, displayName, productKind, productUse } from '../../storefront/config';
 import { costPerUse, formatPrice } from '../../storefront/format';
 import { readChoice, withChoice } from '../../storefront/links';
 import { scrollToMiddle, useFocusOnArrival } from '../../storefront/navigation';
@@ -130,6 +131,13 @@ function ProductDetail({ product, related }) {
                         {compareAt && <s aria-label={`De ${formatPrice(compareAt)}`}>{formatPrice(compareAt)}</s>}
                         <span>{formatPrice(price)}</span>
                     </p>
+                    {product.available && (
+                        <section className="st-product__tiers" aria-labelledby="desconto-titulo">
+                            <h2 id="desconto-titulo">{DISCOUNT_COPY.title}</h2>
+                            <TierPrices min={price} />
+                            <p>{DISCOUNT_COPY.combine} {DISCOUNT_COPY.where}</p>
+                        </section>
+                    )}
                     {productUse(product) && <p className="st-product__use">{productUse(product)}</p>}
                     {TSHIRT_IDS.includes(product.id) && (
                         <p className="st-product__compare">

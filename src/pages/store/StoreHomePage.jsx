@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import ProductCard from '../../components/store/ProductCard';
+import DiscountBanner from '../../components/store/DiscountBanner';
 import FabricGuide from '../../components/store/FabricGuide';
 import StoreFaq from '../../components/store/StoreFaq';
 import WeekBuilder from '../../components/store/WeekBuilder';
@@ -44,6 +45,8 @@ export default function StoreHomePage() {
                 <p className="st-hero__lead">{STORE_HOME_LEAD}</p>
                 <a className="st-btn st-btn--primary st-hero__cta" href="#pecas">Ver as peças</a>
             </section>
+
+            <DiscountBanner />
 
             <section id="pecas" className="st-section st-shell" aria-labelledby="pecas-titulo">
                 <h2 id="pecas-titulo" tabIndex={-1} className="st-section__title">As peças</h2>

@@ -106,7 +106,7 @@ describe('UniversalLandingPage', () => {
             open();
             const modal = await within(storeBlock()).findByRole('link', { name: /Camiseta Tech Modal/ });
             expect(modal).toHaveAttribute('href', '/loja/camiseta-tech-modal-trabalho');
-            expect(modal).toHaveTextContent(/R\$\s139,90/);
+            expect(modal).toHaveTextContent(/R\$\s169,90/);
             expect(within(storeBlock()).getAllByRole('heading', { level: 3 }).map((title) => title.textContent))
                 .toEqual(['Camiseta Algodão Egípcio', 'Camiseta Tech Modal', 'Polo Piquet Pima Lisa']);
         });

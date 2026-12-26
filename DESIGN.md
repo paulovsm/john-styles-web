@@ -596,6 +596,9 @@ Rotas `/loja` e `/loja/:handle`. Decisões completas em
   vale para âncora, foco e rolagem.
 - **Preço e estoque só da API.** Sem dado, a interface mostra erro honesto,
   nunca um valor de exemplo. Uma ação que falha avisa ao lado do botão tocado.
+- **Desconto progressivo com uma regra só** (`DISCOUNT_TIERS` e
+  `src/storefront/discount.js`). Nenhum componente escreve percentual ou
+  quantidade mínima por conta própria.
 - **O texto da loja tem uma fonte só** (`src/storefront/config.js`): a tela e a
   versão sem JavaScript, lida por buscadores e assistentes, usam as mesmas
   palavras.

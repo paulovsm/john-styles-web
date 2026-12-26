@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Add, DeleteOutline, Remove } from '@mui/icons-material';
+import { DiscountProgress, DiscountRows } from './DiscountSummary';
 import StoreSheet from './StoreSheet';
 import { useStoreCart } from '../../storefront/StoreCartContext';
 import { useBagFromLink } from '../../storefront/useBagFromLink';
 import { useStoreProducts } from '../../storefront/useCatalog';
 import { canCheckout, cartBlockers, isLineBlocked, lineMessage } from '../../storefront/cart';
 import { imageForColor, imageSources } from '../../storefront/catalog';
+import { bagDiscount, discountedPrice, tierPercent } from '../../storefront/discount';
 import { formatPrice } from '../../storefront/format';
 import { STORE_CONTACT_EMAIL, STORE_PATH, displayName } from '../../storefront/config';
 
@@ -22,7 +24,7 @@ function linePhoto(line, products) {
     return (color && imageForColor(product, color)) || line.image;
 }
 
-function CartLine({ line, photo, busy, onQuantity, onRemove }) {
+function CartLine({ line, photo, tier, busy, onQuantity, onRemove }) {
     const blocked = isLineBlocked(line);
     const message = lineMessage(line);
     const atCeiling = line.availableQuantity !== null && line.quantity >= line.availableQuantity;
@@ -52,6 +54,11 @@ function CartLine({ line, photo, busy, onQuantity, onRemove }) {
                 <p className="st-cart-line__name">{name}</p>
                 <p className="st-cart-line__options">{line.options.join(' · ')}</p>
                 <p className="st-cart-line__price">{formatPrice(line.total)}</p>
+                {tier && line.unitPrice !== null && (
+                    <p className="st-cart-line__hint">
+                        {formatPrice(discountedPrice(line.unitPrice, tier))} por peça com {tierPercent(tier)}
+                    </p>
+                )}
                 {message && <p id={messageId} className="st-cart-line__alert" role="status">{message}</p>}
                 <div className="st-cart-line__actions">
                     {line.canUpdateQuantity && (
@@ -111,6 +118,7 @@ export default function CartDrawer() {
     const lines = cart?.lines || [];
     const blockers = cartBlockers(cart);
     const ready = canCheckout(cart);
+    const amounts = lines.length > 0 ? bagDiscount(cart) : null;
     const products = catalog.status === 'ready' ? catalog.data : [];
 
     // Back from the Nuvemshop checkout, the browser may restore this page from
@@ -162,17 +170,10 @@ export default function CartDrawer() {
 
     const footer = lines.length > 0 ? (
         <>
+            {/* A discount that is not the tier's speaks for itself: no percentage is claimed for it. */}
+            {(amounts.tier || amounts.discount === 0) && <DiscountProgress count={cart.totalQuantity} />}
             <dl className="st-cart-summary">
-                <div>
-                    <dt>Subtotal</dt>
-                    <dd>{formatPrice(cart.subtotal)}</dd>
-                </div>
-                {cart.discount > 0 && (
-                    <div>
-                        <dt>Descontos</dt>
-                        <dd>− {formatPrice(cart.discount)}</dd>
-                    </div>
-                )}
+                <DiscountRows amounts={amounts} />
                 <div className="st-cart-summary__note">
                     <dt>Frete</dt>
                     <dd>Calculado na próxima etapa, antes do pagamento</dd>
@@ -249,6 +250,7 @@ export default function CartDrawer() {
                             key={line.id}
                             line={line}
                             photo={linePhoto(line, products)}
+                            tier={amounts.tier}
                             busy={busy}
                             onQuantity={change}
                             onRemove={remove}

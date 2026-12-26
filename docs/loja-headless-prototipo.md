@@ -12,8 +12,8 @@
 
 ## 1. O problema em uma frase
 
-A Fleek vende **três peças** (Camiseta Algodão Egípcio R$ 139,90, Camiseta Tech
-Modal R$ 139,90, Polo Piquet Pima Lisa R$ 249,99), em **preto e azul marinho**,
+A Fleek vende **três peças** (Camiseta Algodão Egípcio R$ 169,90, Camiseta Tech
+Modal R$ 169,90, Polo Piquet Pima Lisa R$ 249,99), em **preto e azul marinho**,
 com **~19 unidades em estoque no total**, para um homem que precisa resolver a
 semana de trabalho. A loja Nuvemshop (tema Amazonas) apresenta isso como um
 catálogo genérico. A nova loja precisa fazer uma coisa: **levar esse homem da
@@ -69,9 +69,8 @@ converter **com três produtos e estoque baixo**:
    montador parte do **tamanho do cliente**, monta a semana **só com o que há
    em estoque naquele tamanho**, mostra explicitamente o que falta ("Polo
    marinho M esgotada — trocamos por preto") e adiciona tudo à sacola numa
-   chamada só. Sem desconto inventado: o kit custa a soma das peças. **Para
-   produção recomendo** um preço de kit real criado como promoção na
-   Nuvemshop — sem incentivo, o kit é só conveniência.
+   chamada só. Os valores já saem com o desconto progressivo, que é uma
+   promoção real da Nuvemshop (ver `loja-revisao-critica.md`).
 
 4. **Custo por uso pode soar como justificativa de preço caro.** Mantemos, mas
    como **uma linha** na página do produto, com a premissa explícita ("usando
@@ -225,7 +224,7 @@ Ordem do DOM (= ordem visual no mobile):
 |---|---|
 | Provador gerando imagem sem conta | Exige endpoint anônimo, limite, moderação e orçamento de IA. Desenho ainda não aprovado para produção. |
 | Login/conta na loja, lista de desejos | A conta é do John Styles; a loja não precisa dela para vender. |
-| Preço de kit / cupom / desconto Pix | Regra comercial vive na Nuvemshop; não calculamos nem inventamos desconto. |
+| Cupom / desconto Pix | Regra comercial vive na Nuvemshop; não inventamos desconto. O desconto progressivo entrou depois (ver `loja-revisao-critica.md`). |
 | Trocar o link "Loja" da landing e publicar domínio | Decisão de lançamento (PV/Guilherme). |
 | Busca, filtros, páginas de categoria/ocasião | Três produtos; categorias de ocasião ficam para SEO futuro. |
 | Inglês/espanhol | Catálogo e checkout são em português. Textos da loja em pt-BR; i18n quando houver demanda. |

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { DiscountProgress, DiscountRows } from './DiscountSummary';
 import { displayName, shortLabel } from '../../storefront/config';
 import { linesToSet, quantityInCart } from '../../storefront/cart';
+import { countPieces as pieces, discountedPrice, withDiscount } from '../../storefront/discount';
 import { formatPrice } from '../../storefront/format';
 import { useStoreCart } from '../../storefront/StoreCartContext';
 import {
@@ -17,7 +19,6 @@ import {
 
 const optionKey = (option) => `${option.product.id}:${option.variant.id}`;
 const optionLabel = (option) => `${shortLabel(option.product)} · ${option.variant.color}`;
-const pieces = (count) => `${count} ${count === 1 ? 'peça' : 'peças'}`;
 
 const PIECE_CHOICES = [
     { count: 1, text: 'só uma peça' },
@@ -28,7 +29,8 @@ const PIECE_CHOICES = [
 /**
  * "Monte sua semana": pick a size, get a week built from real stock in that
  * size (rules in storefront/week.js), adjust any day, add everything in one
- * action. No kit discount is shown because none exists in the store.
+ * action. The amounts carry the progressive discount this number of pieces
+ * reaches on its own (rules in storefront/discount.js).
  *
  * "1 · só uma peça" is for someone who wants a single piece: they choose
  * which one, and the slot offers only that piece's colors in stock in the size.
@@ -74,6 +76,7 @@ export default function WeekBuilder({ products, initialSize = null }) {
     const missing = linesToSet(cart, lines, 'complete')
         .reduce((sum, line) => sum + line.quantity - quantityInCart(cart, line.variantId), 0);
     const inBag = filled - missing;
+    const amounts = withDiscount(weekTotal(days), filled);
 
     /** Any change to the plan makes the last failure message old news. */
     const change = (apply) => {
@@ -218,6 +221,12 @@ export default function WeekBuilder({ products, initialSize = null }) {
                                         </option>
                                     ))}
                                 </select>
+                                <p className="st-week__price">
+                                    {amounts.tier && (
+                                        <><s aria-label={`De ${formatPrice(day.option.variant.price)}`}>{formatPrice(day.option.variant.price)}</s>{' '}</>
+                                    )}
+                                    <span>{formatPrice(discountedPrice(day.option.variant.price, amounts.tier))}</span>
+                                </p>
                             </li>
                         );
                     })}
@@ -226,10 +235,11 @@ export default function WeekBuilder({ products, initialSize = null }) {
 
             {filled > 0 && (
                 <div className="st-week__summary" aria-live="polite">
-                    <p className="st-week__total">
-                        <span>{singleName ? singleName.join(' · ') : `${pieces(filled)} no tamanho ${size}`}</span>
-                        <strong>{formatPrice(weekTotal(days))}</strong>
-                    </p>
+                    <p className="st-week__what">{singleName ? singleName.join(' · ') : `${pieces(filled)} no tamanho ${size}`}</p>
+                    <DiscountProgress count={filled} />
+                    <dl className="st-cart-summary">
+                        <DiscountRows amounts={amounts} />
+                    </dl>
                     {bagText() && <p className="st-week__in-bag">{bagText()}</p>}
                 </div>
             )}
@@ -244,7 +254,7 @@ export default function WeekBuilder({ products, initialSize = null }) {
             </button>
             {failure && <p className="st-field-error" role="alert">{failure}</p>}
             <p className="st-muted st-week__note">
-                {single ? 'Preço da peça na loja. Você ajusta a quantidade na sacola.' : 'O valor é a soma das peças. Você ajusta quantidades na sacola.'}
+                As outras peças da sua sacola também contam para o desconto. Você ajusta quantidades na sacola.
             </p>
         </div>
     );

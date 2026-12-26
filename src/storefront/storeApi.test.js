@@ -50,7 +50,7 @@ describe('catalog through /api/store', () => {
 });
 
 describe('cart calls go straight to the Storefront API', () => {
-    const cartBody = { cart: { id: 'cart_1', total_quantity: 1, cost: { subtotal: '139.90', total: '139.90' }, line_items: [] } };
+    const cartBody = { cart: { id: 'cart_1', total_quantity: 1, cost: { subtotal: '169.90', total: '169.90' }, line_items: [] } };
 
     it('adds a line with the documented body', async () => {
         const fetchImpl = vi.fn(async () => response(cartBody));

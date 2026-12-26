@@ -11,12 +11,12 @@ const cart = {
     id: 'cart_1',
     currency: 'BRL',
     totalQuantity: 1,
-    subtotal: 139.9,
+    subtotal: 169.9,
     discount: 0,
-    total: 139.9,
+    total: 169.9,
     lines: [{
         id: 'l1', productId: 1, variantId: 2, name: 'Camiseta', options: ['Preto', 'M'], image: null,
-        quantity: 1, unitPrice: 139.9, total: 139.9, status: 'available', availableQuantity: 3,
+        quantity: 1, unitPrice: 169.9, total: 169.9, status: 'available', availableQuantity: 3,
         canRemove: true, canUpdateQuantity: true,
     }],
 };

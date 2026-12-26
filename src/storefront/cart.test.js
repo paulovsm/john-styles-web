@@ -11,7 +11,7 @@ const rawLine = (overrides = {}) => ({
     image: { id: 1, src: 'https://cdn/x-1024-1024.png', width: 550, height: 700 },
     quantity: 1,
     instructions: { can_remove: true, can_update_quantity: true },
-    cost: { unit_price: '139.90', subtotal: '139.90', discount: '0.00', total: '139.90' },
+    cost: { unit_price: '169.90', subtotal: '169.90', discount: '0.00', total: '169.90' },
     availability: { status: 'available', available_quantity: 3 },
     ...overrides,
 });
@@ -21,7 +21,7 @@ const rawCart = (lines) => ({
         id: 'cart_abc',
         currency: 'BRL',
         total_quantity: lines.reduce((sum, line) => sum + line.quantity, 0),
-        cost: { subtotal: '139.90', discount: '0.00', shipping: null, total: '139.90' },
+        cost: { subtotal: '169.90', discount: '0.00', shipping: null, total: '169.90' },
         line_items: lines,
     },
 });
@@ -29,12 +29,12 @@ const rawCart = (lines) => ({
 describe('normalizeCart', () => {
     it('reshapes the API cart', () => {
         const cart = normalizeCart(rawCart([rawLine()]));
-        expect(cart).toMatchObject({ id: 'cart_abc', totalQuantity: 1, subtotal: 139.9, total: 139.9 });
+        expect(cart).toMatchObject({ id: 'cart_abc', totalQuantity: 1, subtotal: 169.9, total: 169.9 });
         expect(cart.lines[0]).toMatchObject({
             id: '3806051022',
             name: 'Camiseta Algodão Egípcio Masculina',
             options: ['Azul Marinho', 'M'],
-            unitPrice: 139.9,
+            unitPrice: 169.9,
             availableQuantity: 3,
             status: 'available',
         });

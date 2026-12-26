@@ -2,6 +2,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { defaultColor, imageForColor, imageSources, purchasableColors } from '../src/storefront/catalog.js';
 import {
+    DISCOUNT_COPY,
+    DISCOUNT_TIERS,
     FABRIC_GUIDE,
     PRODUCT_FAQ_IDS,
     STORE_CONTACT_EMAIL,
@@ -17,6 +19,7 @@ import {
     productKind,
     productUse,
 } from '../src/storefront/config.js';
+import { discountedPrice, tierPercent, tierPieces } from '../src/storefront/discount.js';
 import { formatPrice, formatPriceRange } from '../src/storefront/format.js';
 import { choicePath, productPath } from '../src/storefront/links.js';
 import { SERVER_TEXT_ID } from '../src/storefront/serverText.js';
@@ -107,10 +110,23 @@ function Photo({ product }) {
     });
 }
 
+/** Price of the piece, alone and in each tier of the progressive discount. */
+const Prices = ({ product }) => product.available && h(React.Fragment, null,
+    h('p', null, formatPriceRange(product.priceMin, product.priceMax)),
+    h('ul', null, DISCOUNT_TIERS.map((tier) => h('li', { key: tier.minPieces },
+        `${tierPieces(tier)} (${tierPercent(tier)}): ${formatPriceRange(discountedPrice(product.priceMin, tier), discountedPrice(product.priceMax, tier))}/peça`))),
+);
+
+const Discount = () => h(React.Fragment, null,
+    h('h2', null, DISCOUNT_COPY.title),
+    h('ul', null, DISCOUNT_TIERS.map((tier) => h('li', { key: tier.minPieces }, `${tierPercent(tier)} em ${tierPieces(tier)}`))),
+    h('p', null, `${DISCOUNT_COPY.combine} ${DISCOUNT_COPY.where}`),
+);
+
 const Piece = ({ product }) => h('section', null,
     h('h3', null, h('a', { href: productPath(product) }, displayName(product))),
     productUse(product) && h('p', null, productUse(product)),
-    product.available && h('p', null, formatPriceRange(product.priceMin, product.priceMax)),
+    h(Prices, { product }),
     h(Stock, { product }),
 );
 
@@ -124,6 +140,7 @@ export function storeHomeBody(products) {
     return page(
         h('h1', null, STORE_HOME_HEADING),
         h('p', null, STORE_HOME_LEAD),
+        h(Discount, null),
         h('h2', null, 'As peças'),
         products.length === 0 && h('p', null, 'Nenhuma peça publicada no momento.'),
         ...products.map((product) => h(Piece, { key: product.id, product })),
@@ -142,9 +159,10 @@ export function storeProductBody(product, products = []) {
     const others = products.filter((entry) => entry.id !== product.id && entry.available);
     return page(
         h('h1', null, displayName(product)),
-        product.available && h('p', null, formatPriceRange(product.priceMin, product.priceMax)),
+        h(Prices, { product }),
         productUse(product) && h('p', null, productUse(product)),
         h(Photo, { product }),
+        product.available && h(Discount, null),
         h('h2', null, 'Cores e tamanhos'),
         h(Stock, { product, soldOut: true }),
         h('h2', null, 'Sobre a peça'),

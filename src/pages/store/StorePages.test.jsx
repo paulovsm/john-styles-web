@@ -80,8 +80,8 @@ describe('/loja', () => {
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
         expect(screen.getByRole('heading', { level: 3, name: 'Camiseta Tech Modal' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { level: 3, name: 'Polo Piquet Pima Lisa' })).toBeInTheDocument();
-        expect(screen.getAllByText('R$ 139,90').length).toBeGreaterThanOrEqual(2);
-        expect(screen.getByText('R$ 249,99')).toBeInTheDocument();
+        expect(screen.getAllByText('R$ 169,90').length).toBeGreaterThanOrEqual(2);
+        expect(screen.getByText('R$ 249,99', { selector: '.st-card__price' })).toBeInTheDocument();
         expect(document.head.querySelector('meta[name="robots"]').getAttribute('content')).toBe(STORE_ROBOTS);
     });
 
@@ -117,6 +117,77 @@ describe('/loja', () => {
     it('survives a malformed anchor in the address', async () => {
         renderStore('/loja#%');
         expect(await screen.findByRole('heading', { level: 3, name: 'Camiseta Tech Modal' })).toBeInTheDocument();
+    });
+});
+
+describe('progressive discount', () => {
+    /** Text with plain spaces: Intl puts a no-break one after "R$". */
+    const textOf = (element) => element.textContent.replace(/\s+/g, ' ');
+    const rowsOf = (root) => [...root.querySelectorAll('.st-cart-summary > div:not(.st-cart-summary__note)')].map(textOf);
+    const tiersOf = (root) => within(within(root).getByRole('list', { name: 'Preço por peça com desconto' }))
+        .getAllByRole('listitem').map(textOf);
+    const TSHIRT_TIERS = ['3+ peças (16% OFF) R$ 142,72/peça', '5+ peças (20% OFF) R$ 135,92/peça'];
+    const POLO_TIERS = ['3+ peças (16% OFF) R$ 209,99/peça', '5+ peças (20% OFF) R$ 199,99/peça'];
+
+    it('opens the store with the two tiers, and shows them priced on every card', async () => {
+        renderStore('/loja');
+        const banner = screen.getByRole('region', { name: 'Leve mais peças e pague menos em cada uma' });
+        expect(within(banner).getAllByRole('listitem').map(textOf)).toEqual(['16% OFF em 3+ peças', '20% OFF em 5+ peças']);
+        expect(banner).toHaveTextContent('Combine peças de toda a loja');
+        const cardOf = async (name) => (await screen.findByRole('heading', { level: 3, name })).closest('article');
+        expect(tiersOf(await cardOf('Camiseta Algodão Egípcio'))).toEqual(TSHIRT_TIERS);
+        expect(tiersOf(await cardOf('Camiseta Tech Modal'))).toEqual(TSHIRT_TIERS);
+        expect(tiersOf(await cardOf('Polo Piquet Pima Lisa'))).toEqual(POLO_TIERS);
+    });
+
+    it.each([[MODAL, 'R$ 169,90', TSHIRT_TIERS], [POLO, 'R$ 249,99', POLO_TIERS]])('shows base price and tiers on the page of the piece (%s)', async (path, base, tiers) => {
+        renderStore(path);
+        await screen.findByRole('heading', { level: 1 });
+        const block = screen.getByRole('region', { name: 'Leve mais peças e pague menos em cada uma' });
+        expect(tiersOf(block)).toEqual(tiers);
+        expect(block).toHaveTextContent('O desconto entra na sacola e no checkout da Nuvemshop');
+        expect(textOf(document.querySelector('.st-product__price'))).toBe(base);
+    });
+
+    it('follows the number of pieces in the week, and never calls it a plain sum', async () => {
+        renderStore('/loja');
+        const section = (await screen.findByRole('heading', { name: 'Monte sua semana' })).closest('section');
+        expect(section).toHaveTextContent('5 peças: 20% OFF em todas.');
+        expect(rowsOf(section)).toEqual(['SubtotalR$ 1.009,68', 'Desconto (20% OFF)− R$ 201,94', 'Total com descontoR$ 807,74']);
+        expect([...section.querySelectorAll('.st-week__price')].map(textOf)).toEqual([
+            'R$ 169,90 R$ 135,92', 'R$ 169,90 R$ 135,92', 'R$ 249,99 R$ 199,99', 'R$ 169,90 R$ 135,92', 'R$ 249,99 R$ 199,99',
+        ]);
+
+        await click(button('3 · lavando no meio'));
+        expect(section).toHaveTextContent('3 peças: 16% OFF em todas. Faltam 2 peças para 20% OFF.');
+        await click(button('1 · só uma peça'));
+        expect(section).toHaveTextContent('1 peça: ainda sem desconto. Faltam 2 peças para 16% OFF.');
+        expect(rowsOf(section)).toEqual(['SubtotalR$ 169,90', 'TotalR$ 169,90']);
+        expect(section).not.toHaveTextContent(/soma das peças/i);
+    });
+
+    it('counts every piece of the bag together, and follows it down', async () => {
+        renderStore(`/loja?sacola=${EGYPTIAN_NAVY_M}-2,${POLO_BLACK_M}-1`);
+        const dialog = await bag();
+        await within(dialog).findByText('3 peças: 16% OFF em todas.');
+        expect(dialog).toHaveTextContent('Faltam 2 peças para 20% OFF.');
+        expect(rowsOf(dialog)).toEqual(['SubtotalR$ 589,79', 'Desconto (16% OFF)− R$ 94,37', 'Total com descontoR$ 495,42']);
+        expect(dialog).toHaveTextContent(/R\$\s142,72 por peça com 16% OFF/);
+        expect(dialog).toHaveTextContent(/R\$\s209,99 por peça com 16% OFF/);
+
+        await click(button('Remover Polo Piquet Pima Lisa, Preto, M'));
+        await within(dialog).findByText('2 peças: ainda sem desconto.');
+        expect(dialog).toHaveTextContent('Falta 1 peça para 16% OFF.');
+        expect(rowsOf(dialog)).toEqual(['SubtotalR$ 339,80', 'TotalR$ 339,80']);
+        expect(dialog).not.toHaveTextContent('por peça com');
+    });
+
+    it('gives 20% in the bag from 5 pieces on', async () => {
+        renderStore('/loja');
+        await click(await screen.findByRole('button', { name: 'Adicionar as 5 peças à sacola' }));
+        const dialog = await bag();
+        await within(dialog).findByText('5 peças: 20% OFF em todas.');
+        expect(rowsOf(dialog)).toEqual(['SubtotalR$ 1.009,68', 'Desconto (20% OFF)− R$ 201,94', 'Total com descontoR$ 807,74']);
     });
 });
 

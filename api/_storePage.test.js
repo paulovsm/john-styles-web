@@ -67,8 +67,12 @@ describe('/loja for a reader without JavaScript', () => {
         expect(text.querySelector('h1')).toHaveTextContent(STORE_HOME_HEADING);
         expect([...text.querySelectorAll('h3 a')].map((link) => link.textContent))
             .toEqual(['Camiseta Algodão Egípcio', 'Camiseta Tech Modal', 'Polo Piquet Pima Lisa']);
-        expect(text).toHaveTextContent('R$ 139,90');
+        expect(text).toHaveTextContent('R$ 169,90');
         expect(text).toHaveTextContent('R$ 249,99');
+        expect(text).toHaveTextContent('16% OFF em 3+ peças');
+        expect(text).toHaveTextContent('20% OFF em 5+ peças');
+        expect(text).toHaveTextContent('3+ peças (16% OFF): R$ 142,72/peça');
+        expect(text).toHaveTextContent('5+ peças (20% OFF): R$ 199,99/peça');
         const modal = linksIn(text).filter(([, href]) => href.startsWith(`/loja/${MODAL}?`));
         expect(modal).toEqual([
             ['Azul Marinho M', `/loja/${MODAL}?variante=1029647678`],
@@ -100,7 +104,8 @@ describe('/loja/:handle for a reader without JavaScript', () => {
         expect(document.title).toBe('Camiseta Tech Modal Masculina para Trabalho | Fleek Authority');
         expect(document.querySelector('link[rel="canonical"]').href).toBe(`${SITE}/loja/${MODAL}`);
         expect(text.querySelector('h1')).toHaveTextContent('Camiseta Tech Modal');
-        expect(text).toHaveTextContent('R$ 139,90');
+        expect(text).toHaveTextContent('R$ 169,90');
+        expect(text).toHaveTextContent('5+ peças (20% OFF): R$ 135,92/peça');
         expect(text).toHaveTextContent('Em estoque: Azul Marinho M, Preto G.');
         expect(text).toHaveTextContent(/Esgotado: .*Azul Marinho P.*Preto M/);
         expect(text).toHaveTextContent('Camiseta masculina para trabalho');
@@ -124,7 +129,7 @@ describe('/loja/:handle for a reader without JavaScript', () => {
         const group = graph.find((node) => node['@type'] === 'ProductGroup');
         const inStock = group.hasVariant.filter((variant) => variant.offers.availability.endsWith('InStock'));
         expect(inStock.map((variant) => [variant.color, variant.size, variant.offers.price]))
-            .toEqual([['Azul Marinho', 'M', '139.90'], ['Preto', 'G', '139.90']]);
+            .toEqual([['Azul Marinho', 'M', '169.90'], ['Preto', 'G', '169.90']]);
     });
 
     it('answers 404, out of the index, for a piece that is not in the store', async () => {

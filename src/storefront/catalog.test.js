@@ -27,7 +27,7 @@ describe('normalizeProduct (real Storefront answers)', () => {
     it('maps color and size from the attribute order', () => {
         expect(modal.attributes).toEqual({ color: 'Cor', size: 'Tamanho' });
         const variant = modal.variants.find((entry) => entry.id === 1029647678);
-        expect(variant).toMatchObject({ color: 'Azul Marinho', size: 'M', price: 139.9, stock: 1, available: true, lowStock: true });
+        expect(variant).toMatchObject({ color: 'Azul Marinho', size: 'M', price: 169.9, stock: 1, available: true, lowStock: true });
     });
 
     it('never shows a struck price when compare_at equals price', () => {
@@ -111,7 +111,7 @@ describe('normalizeProduct (real Storefront answers)', () => {
     });
 
     it('uses only real prices for the price range', () => {
-        expect(modal.priceMin).toBe(139.9);
+        expect(modal.priceMin).toBe(169.9);
         expect(normalizeProduct(rawPolo).priceMin).toBe(249.99);
     });
 
@@ -125,7 +125,7 @@ describe('normalizeProduct (real Storefront answers)', () => {
         const raw = { ...rawModal, variants: [{ ...rawModal.variants[1], promotional_price: '119.90' }] };
         const variant = normalizeProduct(raw).variants[0];
         expect(variant.price).toBe(119.9);
-        expect(variant.compareAtPrice).toBe(139.9);
+        expect(variant.compareAtPrice).toBe(169.9);
     });
 
     it('rejects unpublished products and products without variants', () => {

@@ -196,6 +196,24 @@ export const FABRIC_GUIDE = Object.freeze([
     },
 ]);
 
+/**
+ * Progressive discount, over the pieces of the whole bag, whatever they are.
+ * Nuvemshop is the one that applies it: these are the rules of the promotion
+ * set up in its panel, which the Storefront API does not publish. Changing or
+ * ending the promotion there means changing this list too. The math and the
+ * wording that depends on a number of pieces are in discount.js.
+ */
+export const DISCOUNT_TIERS = Object.freeze([
+    { minPieces: 3, percent: 16 },
+    { minPieces: 5, percent: 20 },
+]);
+
+export const DISCOUNT_COPY = Object.freeze({
+    title: 'Leve mais peças e pague menos em cada uma',
+    combine: 'Combine peças de toda a loja: camisetas e polo contam juntas.',
+    where: 'O desconto entra na sacola e no checkout da Nuvemshop quando você chega à quantidade.',
+});
+
 /** Short trust strip under the showcase; details live in the FAQ. */
 export const TRUST_POINTS = Object.freeze([
     { id: 'exchange', title: 'Devolução em 7 dias', text: 'Não serviu? Você tem 7 dias depois de receber para devolver a peça.' },
