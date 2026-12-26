@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -22,12 +22,29 @@ import {
 } from '../utils/seo';
 import './UniversalLandingPage.css';
 
+// Its own chunk, and never a reason for the landing page to fail.
+const LandingPieces = lazy(() => import('../components/store/LandingPieces').catch(() => ({ default: () => null })));
+
 const OCCASIONS = ['work', 'everyday', 'date', 'celebration', 'travel', 'wellbeing'];
 const CAPABILITIES = [
     { id: 'wardrobe', Icon: Checkroom },
     { id: 'conversation', Icon: ChatBubbleOutline },
     { id: 'tryOn', Icon: PhotoCamera },
 ];
+
+/** Holds the place of the three pieces while the store answers. */
+const PIECES_PLACEHOLDER = (
+    <ul className="universal-pieces" aria-hidden="true">
+        {['a', 'b', 'c'].map((key) => (
+            <li key={key}>
+                <span className="universal-piece">
+                    <span className="universal-piece-photo" />
+                    <span className="universal-piece-text" />
+                </span>
+            </li>
+        ))}
+    </ul>
+);
 
 export default function UniversalLandingPage() {
     const { t, i18n } = useTranslation();
@@ -102,7 +119,7 @@ export default function UniversalLandingPage() {
     }, [menuOpen]);
 
     return (
-        <div className="universal-landing" id="inicio">
+        <div className="universal-landing theme-light" id="inicio">
             <header className="universal-header">
                 <div className="universal-shell universal-nav">
                     <Link className="universal-brand" to="/" aria-label={t('common.homeLabel')}>
@@ -110,6 +127,8 @@ export default function UniversalLandingPage() {
                         <span>Fleek Authority</span>
                         {experience.isPreview && <small>{t('experienceV2.previewBadge')}</small>}
                     </Link>
+
+                    <Link className="universal-store-link" to="/loja">{t('experienceV2.nav.store')}</Link>
 
                     <button
                         className="universal-menu-button"
@@ -132,6 +151,9 @@ export default function UniversalLandingPage() {
                         <a href="#solucoes" onClick={closeMenu}>{t('experienceV2.nav.solutions')}</a>
                         <a href="#conteudos" onClick={closeMenu}>{t('experienceV2.nav.blog')}</a>
                         <LanguageSelector />
+                        <Link className="universal-nav-store" to="/loja" onClick={closeMenu}>
+                            {t('experienceV2.nav.store')}
+                        </Link>
                         <Link className="universal-nav-login" to="/login" onClick={closeMenu}>
                             {t('auth.login')}
                         </Link>
@@ -142,6 +164,22 @@ export default function UniversalLandingPage() {
             <main id="main-content" tabIndex={-1}>
                 <section className="universal-hero" aria-labelledby="universal-hero-title">
                     <div className="universal-shell universal-hero-grid">
+                        <div className="universal-hero-copy">
+                            <span className="universal-kicker">{t('experienceV2.hero.kicker')}</span>
+                            <h1 id="universal-hero-title">{t('experienceV2.hero.title')}</h1>
+                            <p>{t('experienceV2.hero.description')}</p>
+                            <div className="universal-hero-actions">
+                                <Link className="universal-button universal-button--primary" to="/loja">
+                                    {t('experienceV2.store.cta')} <ArrowOutward aria-hidden="true" />
+                                </Link>
+                                <Link className="universal-button universal-button--secondary" to="/login">
+                                    {t('experienceV2.hero.cta')}
+                                </Link>
+                            </div>
+                            <p className="universal-trust-line">{t('experienceV2.hero.trustLine')}</p>
+                            {experience.isPreview && <p className="universal-pilot-note">{t('experienceV2.hero.pilotNote')}</p>}
+                        </div>
+
                         <figure className="universal-hero-media">
                             <img
                                 src="/experience-v2/universal-hero-v2.webp"
@@ -164,23 +202,22 @@ export default function UniversalLandingPage() {
                                 </span>
                             </figcaption>
                         </figure>
+                    </div>
+                </section>
 
-                        <div className="universal-hero-copy">
-                            <span className="universal-kicker">{t('experienceV2.hero.kicker')}</span>
-                            <h1 id="universal-hero-title">{t('experienceV2.hero.title')}</h1>
-                            <p>{t('experienceV2.hero.description')}</p>
-                            <div className="universal-hero-actions">
-                                <Link className="universal-button universal-button--primary" to="/login">
-                                    {t('experienceV2.hero.cta')} <ArrowOutward aria-hidden="true" />
-                                </Link>
-                                <a className="universal-button universal-button--secondary" href="#como-funciona">
-                                    {t('experienceV2.hero.secondary')} <span aria-hidden="true">↓</span>
-                                </a>
-                            </div>
-                            <p className="universal-trust-line">{t('experienceV2.hero.trustLine')}</p>
-                            {experience.isPreview && <p className="universal-pilot-note">{t('experienceV2.hero.pilotNote')}</p>}
-                        </div>
-
+                <section className="universal-store" aria-labelledby="universal-store-title">
+                    <div className="universal-shell">
+                        <header className="universal-section-heading">
+                            <span className="universal-kicker">{t('experienceV2.store.kicker')}</span>
+                            <h2 id="universal-store-title">{t('experienceV2.store.title')}</h2>
+                            <p>{t('experienceV2.store.description')}</p>
+                        </header>
+                        <Suspense fallback={PIECES_PLACEHOLDER}>
+                            <LandingPieces placeholder={PIECES_PLACEHOLDER} />
+                        </Suspense>
+                        <Link className="universal-button universal-button--ink" to="/loja">
+                            {t('experienceV2.store.cta')} <ArrowOutward aria-hidden="true" />
+                        </Link>
                     </div>
                 </section>
 
@@ -247,7 +284,7 @@ export default function UniversalLandingPage() {
 
                         <div className="universal-solution-grid">
                             <article>
-                                <span>{t('experienceV2.solutions.conceptBadge')}</span>
+                                <span>{t('experienceV2.solutions.liveBadge')}</span>
                                 <h3>{t('experienceV2.solutions.store.title')}</h3>
                                 <p>{t('experienceV2.solutions.store.description')}</p>
                                 <Link to="/loja">
@@ -322,9 +359,14 @@ export default function UniversalLandingPage() {
                         <span className="universal-kicker">{t('experienceV2.final.kicker')}</span>
                         <h2 id="universal-final-title">{t('experienceV2.final.title')}</h2>
                         <p>{t('experienceV2.final.description')}</p>
-                        <Link className="universal-button universal-button--light" to="/login">
-                            {t('experienceV2.final.cta')} <ArrowOutward aria-hidden="true" />
-                        </Link>
+                        <div className="universal-hero-actions">
+                            <Link className="universal-button universal-button--primary" to="/login">
+                                {t('experienceV2.final.cta')} <ArrowOutward aria-hidden="true" />
+                            </Link>
+                            <Link className="universal-button universal-button--secondary" to="/loja">
+                                {t('experienceV2.store.cta')}
+                            </Link>
+                        </div>
                     </div>
                 </section>
             </main>
@@ -336,6 +378,7 @@ export default function UniversalLandingPage() {
                         <p>{t('experienceV2.footer.tagline')}</p>
                     </div>
                     <div>
+                        <Link to="/loja">{t('experienceV2.nav.store')}</Link>
                         <Link to="/privacy">{t('footer.privacy')}</Link>
                         <Link to="/blog">Blog</Link>
                         <Link to="/empresas">{t('experienceV2.nav.business')}</Link>

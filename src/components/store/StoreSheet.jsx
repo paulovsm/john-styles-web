@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useImperativeHandle, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Close } from '@mui/icons-material';
 
@@ -8,10 +8,15 @@ const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), in
  * Store dialog: a bottom sheet on phones, a side panel from 768 px. Focus is
  * moved in, trapped, and returned to the trigger; Escape and the backdrop
  * close it (nothing here can lose user data). Rendered inside `.store` so the
- * store tokens apply in the portal too.
+ * store styles apply in the portal too.
+ *
+ * `description` is read together with the title when the dialog opens, and
+ * again whenever it changes. `ref` gives the caller the panel, to put the
+ * focus back in it when the control that had it is gone.
  */
-export default function StoreSheet({ isOpen, onClose, title, description, children, footer, variant = 'side' }) {
+export default function StoreSheet({ ref, isOpen, onClose, title, description, children, footer, variant = 'side' }) {
     const panelRef = useRef(null);
+    useImperativeHandle(ref, () => ({ focus: () => panelRef.current?.focus() }), []);
     const titleId = useId();
     const descriptionId = useId();
     const onCloseRef = useRef(onClose);
@@ -61,7 +66,7 @@ export default function StoreSheet({ isOpen, onClose, title, description, childr
     if (!isOpen) return null;
 
     return createPortal(
-        <div className={`store st-sheet-root st-sheet-root--${variant}`}>
+        <div className={`store theme-light st-sheet-root st-sheet-root--${variant}`}>
             <div className="st-sheet-backdrop" aria-hidden="true" onClick={onClose} />
             <div
                 ref={panelRef}
@@ -78,7 +83,7 @@ export default function StoreSheet({ isOpen, onClose, title, description, childr
                         <Close aria-hidden="true" />
                     </button>
                 </div>
-                {description && <p id={descriptionId} className="st-sheet__description">{description}</p>}
+                <p id={descriptionId} className="st-sheet__description" role="status">{description}</p>
                 <div className="st-sheet__body">{children}</div>
                 {footer && <div className="st-sheet__foot">{footer}</div>}
             </div>

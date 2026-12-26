@@ -1,10 +1,11 @@
 import React from 'react';
-import { act, render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fb = vi.hoisted(() => ({
     auth: { currentUser: null, languageCode: null },
     authListener: null,
+    sessionPending: false,
     createUserWithEmailAndPassword: vi.fn(),
     signInWithEmailAndPassword: vi.fn(),
     sendEmailVerification: vi.fn(),
@@ -19,7 +20,7 @@ vi.mock('firebase/auth', () => ({
     signOut: vi.fn(),
     onAuthStateChanged: (_auth, cb) => {
         fb.authListener = cb;
-        cb(fb.auth.currentUser);
+        if (!fb.sessionPending) cb(fb.auth.currentUser);
         return () => {};
     },
     createUserWithEmailAndPassword: fb.createUserWithEmailAndPassword,
@@ -88,6 +89,21 @@ describe('AuthContext email/password', () => {
         expect(ctx.current.verificationSentAt).toEqual(expect.any(Number));
     });
 
+    it('puts the store piece in the confirmation link, which opens in another tab', async () => {
+        window.history.replaceState(null, '', '/login?loja=camiseta-tech-modal-trabalho&cor=Preto&tamanho=G');
+        const user = passwordUser();
+        fb.createUserWithEmailAndPassword.mockResolvedValue({ user });
+        fb.sendEmailVerification.mockResolvedValue();
+        const ctx = renderAuth();
+
+        await act(() => ctx.current.signUpWithEmail('ana@example.com', 'secret1'));
+        window.history.replaceState(null, '', '/');
+
+        expect(fb.sendEmailVerification).toHaveBeenCalledWith(user, {
+            url: `${window.location.origin}/verify-email?loja=camiseta-tech-modal-trabalho&cor=Preto&tamanho=G`,
+        });
+    });
+
     it('keeps the new account when the confirmation email fails, and reports it', async () => {
         const sendError = Object.assign(new Error('quota'), { code: 'auth/too-many-requests' });
         fb.createUserWithEmailAndPassword.mockResolvedValue({ user: passwordUser() });
@@ -146,5 +162,40 @@ describe('AuthContext email/password', () => {
         await act(() => ctx.current.updateDisplayName('  Ana Souza '));
 
         expect(fb.updateProfile).toHaveBeenCalledWith(user, { displayName: 'Ana Souza' });
+    });
+});
+
+describe('AuthContext while the session is still unknown', () => {
+    const Page = () => {
+        const { loading, currentUser } = useAuth();
+        return <p>{loading ? 'sem saber' : (currentUser?.email ?? 'visitante')}</p>;
+    };
+    const visit = (path) => {
+        window.history.replaceState(null, '', path);
+        render(<AuthProvider><Page /></AuthProvider>);
+    };
+
+    beforeEach(() => {
+        fb.auth.currentUser = null;
+        fb.sessionPending = true;
+    });
+
+    afterEach(() => {
+        fb.sessionPending = false;
+        window.history.replaceState(null, '', '/');
+    });
+
+    it.each(['/loja', '/loja/camiseta-tech-modal-trabalho', '/teste-novo-app/loja'])('opens the store at once (%s)', (path) => {
+        visit(path);
+        expect(screen.getByText('sem saber')).toBeInTheDocument();
+        act(() => fb.authListener({ ...passwordUser(), emailVerified: true }));
+        expect(screen.getByText('ana@example.com')).toBeInTheDocument();
+    });
+
+    it.each(['/', '/dashboard', '/lojas', '/try-on?loja=camiseta-tech-modal-trabalho'])('holds the other pages (%s)', (path) => {
+        visit(path);
+        expect(screen.queryByText('sem saber')).not.toBeInTheDocument();
+        act(() => fb.authListener(null));
+        expect(screen.getByText('visitante')).toBeInTheDocument();
     });
 });

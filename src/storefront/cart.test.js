@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCheckout, cartBlockers, lineMessage, normalizeCart, quantityInCart, remainingStock } from './cart';
+import { canCheckout, cartBlockers, lineMessage, linesToSet, normalizeCart } from './cart';
 
 // Shape captured from POST /carts/{id}/line-items on 2026-12-20.
 const rawLine = (overrides = {}) => ({
@@ -11,7 +11,7 @@ const rawLine = (overrides = {}) => ({
     image: { id: 1, src: 'https://cdn/x-1024-1024.png', width: 550, height: 700 },
     quantity: 1,
     instructions: { can_remove: true, can_update_quantity: true },
-    cost: { unit_price: '139.90', subtotal: '139.90', discount: '0.00', total: '139.90' },
+    cost: { unit_price: '169.90', subtotal: '169.90', discount: '0.00', total: '169.90' },
     availability: { status: 'available', available_quantity: 3 },
     ...overrides,
 });
@@ -21,7 +21,7 @@ const rawCart = (lines) => ({
         id: 'cart_abc',
         currency: 'BRL',
         total_quantity: lines.reduce((sum, line) => sum + line.quantity, 0),
-        cost: { subtotal: '139.90', discount: '0.00', shipping: null, total: '139.90' },
+        cost: { subtotal: '169.90', discount: '0.00', shipping: null, total: '169.90' },
         line_items: lines,
     },
 });
@@ -29,12 +29,12 @@ const rawCart = (lines) => ({
 describe('normalizeCart', () => {
     it('reshapes the API cart', () => {
         const cart = normalizeCart(rawCart([rawLine()]));
-        expect(cart).toMatchObject({ id: 'cart_abc', totalQuantity: 1, subtotal: 139.9, total: 139.9 });
+        expect(cart).toMatchObject({ id: 'cart_abc', totalQuantity: 1, subtotal: 169.9, total: 169.9 });
         expect(cart.lines[0]).toMatchObject({
             id: '3806051022',
             name: 'Camiseta Algodão Egípcio Masculina',
             options: ['Azul Marinho', 'M'],
-            unitPrice: 139.9,
+            unitPrice: 169.9,
             availableQuantity: 3,
             status: 'available',
         });
@@ -64,24 +64,40 @@ describe('checkout guard', () => {
         expect(lineMessage(cart.lines[0])).toBe('Só há 3 unidades disponíveis. Ajuste a quantidade para finalizar.');
     });
 
+    it('treats a status the store does not know as not available, as the API asks', () => {
+        const cart = normalizeCart(rawCart([rawLine({ availability: { status: 'on_hold', available_quantity: 3 } })]));
+        expect(canCheckout(cart)).toBe(false);
+        expect(lineMessage(cart.lines[0])).not.toBe('');
+    });
+
     it('an empty cart cannot check out', () => {
         expect(canCheckout(normalizeCart(rawCart([])))).toBe(false);
         expect(canCheckout(null)).toBe(false);
     });
 });
 
-describe('remainingStock', () => {
-    const cart = normalizeCart(rawCart([rawLine({ quantity: 2 })]));
+describe('linesToSet (the API sets quantities, it never adds)', () => {
+    const cart = normalizeCart(rawCart([rawLine({ quantity: 2 })])); // 2 in the bag, 3 exist
+    const item = (quantity, overrides = {}) => ({ productId: 212447909, variantId: 923535399, quantity, stock: 3, ...overrides });
+    const quantities = (lines) => lines.map((line) => line.quantity);
 
-    it('subtracts what is already in the cart', () => {
-        expect(quantityInCart(cart, 923535399)).toBe(2);
-        expect(remainingStock({ id: 923535399, available: true, stock: 3 }, cart)).toBe(1);
-        expect(remainingStock({ id: 923535399, available: true, stock: 2 }, cart)).toBe(0);
+    it('"more" sends the total, not the difference', () => {
+        expect(linesToSet(cart, [item(1)])).toEqual([{ productId: 212447909, variantId: 923535399, quantity: 3 }]);
+        expect(quantities(linesToSet(null, [item(1)]))).toEqual([1]);
     });
 
-    it('is unlimited for unmanaged stock and zero for unavailable variants', () => {
-        expect(remainingStock({ id: 1, available: true, stock: null }, cart)).toBe(Infinity);
-        expect(remainingStock({ id: 1, available: false, stock: 5 }, cart)).toBe(0);
-        expect(remainingStock(null, cart)).toBe(0);
+    it('stops at the stock and sends nothing when the bag already has it all', () => {
+        expect(quantities(linesToSet(cart, [item(5)]))).toEqual([3]);
+        const full = normalizeCart(rawCart([rawLine({ quantity: 3 })]));
+        expect(linesToSet(full, [item(1)])).toEqual([]);
+    });
+
+    it('"complete" only tops up, and never lowers what is in the bag', () => {
+        expect(linesToSet(cart, [item(1)], 'complete')).toEqual([]);
+        expect(quantities(linesToSet(cart, [item(3)], 'complete'))).toEqual([3]);
+    });
+
+    it('unmanaged stock has no ceiling', () => {
+        expect(quantities(linesToSet(null, [item(40, { variantId: 9, stock: null })]))).toEqual([40]);
     });
 });

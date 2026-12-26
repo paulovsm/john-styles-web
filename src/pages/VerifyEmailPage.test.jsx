@@ -18,6 +18,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('react-router-dom', () => ({
     useNavigate: () => navigate,
+    useLocation: () => ({ search: '' }),
     Navigate: ({ to }) => <div data-testid="redirect">{to}</div>,
 }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }));

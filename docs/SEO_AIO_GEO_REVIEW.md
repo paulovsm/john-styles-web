@@ -48,7 +48,11 @@ Essa arquitetura distribui papéis claros:
 ### 4.1 Rastreamento e indexação
 
 - Landing, blog e artigos permanecem públicos e indexáveis.
-- Rotas administrativas e APIs continuam bloqueadas no `robots.txt`.
+- Rotas administrativas e APIs continuam bloqueadas no `robots.txt`, com duas
+  exceções de leitura pública: `/api/store?` e `/api/blog-post`. O Google monta
+  a página como um navegador, mas só busca o que o arquivo permite; com essas
+  duas bloqueadas ele via "Loja indisponível" na loja e um 404 com `noindex`
+  nos artigos.
 - A experiência piloto continua com `noindex`; ela não compete com a URL principal.
 - O sitemap passa a incluir Home, blog, artigos, Empresas, Assinatura e Privacidade.
 - As imagens editoriais passam a ser informadas no sitemap de artigos.

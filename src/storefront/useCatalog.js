@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clearCatalogCache, fetchProduct, fetchProducts, primeProduct } from './storeApi.js';
 
 /**
@@ -12,6 +12,7 @@ function useRemote(load, key) {
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
+        if (!load) return undefined;
         let active = true;
         load()
             .then((data) => {
@@ -42,7 +43,8 @@ export function useStoreProducts() {
     return useRemote(load, 'products');
 }
 
+/** Without a handle nothing is requested. */
 export function useStoreProduct(handle) {
-    const load = useCallback(() => fetchProduct(handle), [handle]);
+    const load = useMemo(() => (handle ? () => fetchProduct(handle) : null), [handle]);
     return useRemote(load, `product:${handle}`);
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUserProfileContext } from '../contexts/UserProfileContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,6 +12,7 @@ import { STYLE_PREFERENCES, DEFAULT_STYLE_PREFERENCE } from '../utils/garmentTax
 import { STORAGE_KEYS } from '../services/storage/localStorageService';
 import { useExperience } from '../experience/ExperienceContext';
 import JohnSignature from '../components/common/JohnSignature';
+import { afterSignIn, readTryOnLink } from '../storefront/tryOnLink';
 
 // Option catalogs. `value` is the canonical (PT) token stored on the profile so
 // it matches the wardrobe/sample color names; the label is translated via i18n.
@@ -88,6 +89,7 @@ export default function OnboardingPage() {
     const { profile, updateProfile } = useUserProfileContext();
     const { currentUser, updateDisplayName } = useAuth();
     const navigate = useNavigate();
+    const { search } = useLocation();
     // Decided once: the step list must not shift under the user after the name
     // is saved mid-flow.
     const [steps] = useState(() => (currentUser?.displayName?.trim() ? STEPS : [NAME_STEP, ...STEPS]));
@@ -186,7 +188,7 @@ export default function OnboardingPage() {
             onboardingCompleted: true,
         });
         try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
-        navigate('/dashboard');
+        navigate(afterSignIn(search), { replace: true });
     };
 
     const runAI = async () => {
@@ -234,6 +236,9 @@ export default function OnboardingPage() {
                         <p className="mb-4 text-sm leading-6 text-grey-medium">
                             {t('experienceV2.onboarding.subtitle')}
                         </p>
+                    )}
+                    {readTryOnLink(search) && (
+                        <p className="mb-4 text-sm font-semibold leading-6 text-brand-navy">{t('tryOn.store.onboarding')}</p>
                     )}
                     <div className="h-1.5 bg-grey-light rounded-full overflow-hidden">
                         <div className="h-full bg-brand-gold transition-all duration-300" style={{ width: `${progress}%` }} />

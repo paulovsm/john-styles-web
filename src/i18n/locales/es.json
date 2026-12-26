@@ -11,7 +11,7 @@
     },
     "meta": {
       "title": "Fleek Authority | Transforma tu estilo con John Styles",
-      "description": "Fleek Authority reúne curaduría, herramientas y John Styles, el experto digital que te ayuda a resolver qué vestir en cada ocasión."
+      "description": "Tienda de básicos masculinos para el trabajo, curaduría y John Styles, el experto digital que te ayuda a resolver qué vestir en cada ocasión."
     },
     "nav": {
       "label": "Navegación de la nueva experiencia",
@@ -19,14 +19,14 @@
       "occasions": "Ocasiones",
       "solutions": "Soluciones Fleek",
       "blog": "Contenidos",
-      "business": "Para empresas"
+      "business": "Para empresas",
+      "store": "Tienda"
     },
     "hero": {
       "kicker": "Fleek Authority · Estilo para la vida real",
       "title": "Transforma tu estilo para todo lo que vives",
-      "description": "En Fleek Authority encuentras curaduría, herramientas y John Styles, el experto digital que conoce tu armario y resuelve qué vestir en cada ocasión.",
+      "description": "En Fleek Authority encuentras básicos masculinos para el trabajo, curaduría y John Styles, el experto digital que conoce tu armario y resuelve qué vestir en cada ocasión.",
       "cta": "Encontrar mi look",
-      "secondary": "Conocer Fleek",
       "trustLine": "John Styles combina inteligencia artificial, contexto y experiencia en styling para orientar una elección que siempre sigue siendo tuya.",
       "pilotNote": "Experiencia en prueba. Tus elecciones y tus datos siguen siendo privados.",
       "imageAlt": "Mujer y hombre con sastrería monocromática en una escena editorial urbana de alto contraste",
@@ -72,18 +72,19 @@
     "solutions": {
       "kicker": "Un ecosistema en construcción",
       "title": "Cuando el armario necesita evolucionar, Fleek conecta orientación y curaduría",
-      "description": "Tienda y suscripción son conceptos en validación para transformar necesidades reales en elecciones más inteligentes sin compras aleatorias.",
+      "description": "La tienda ya vende prendas de hombre para el trabajo. La suscripción todavía es un concepto en validación.",
       "conceptBadge": "En desarrollo",
       "store": {
-        "title": "Fleek Store",
-        "description": "Explora el catálogo disponible mientras conectamos cada recomendación con lo que realmente falta en tu armario. La oferta aún es limitada por categoría y público.",
-        "action": "Conocer el catálogo actual"
+        "title": "Tienda Fleek Authority",
+        "description": "Camisetas y polo de hombre para la semana de trabajo. La línea todavía es pequeña y empieza por lo básico bien resuelto.",
+        "action": "Ver las prendas"
       },
       "subscription": {
         "title": "Suscripción Fleek",
         "description": "Curaduría recurrente pensada a partir de las carencias que John identifica. El formato, la disponibilidad y la composición siguen en validación.",
         "action": "Conocer el concepto"
-      }
+      },
+      "liveBadge": "Disponible"
     },
     "journal": {
       "kicker": "Fleek Journal",
@@ -157,6 +158,13 @@
         }
       },
       "disclaimer": "El formato, el precio, el catálogo, la frecuencia, las devoluciones y la disponibilidad aún no se han definido. Esta página presenta hipótesis de producto para investigación, no una oferta de contratación."
+    },
+    "store": {
+      "kicker": "Tienda Fleek Authority",
+      "title": "Básicos que resuelven la semana de trabajo",
+      "description": "Camisetas y polo de hombre para la oficina, la reunión y el camino entre las dos. Puedes ver precio, stock y envío sin tener una cuenta.",
+      "cta": "Ver la tienda",
+      "from": "Desde {{price}}"
     }
   },
   "nav": {
@@ -553,7 +561,31 @@
     "placeholderNeedsItem": "Falta elegir una prenda del armario.",
     "placeholderNeedsPhoto": "Falta subir una foto tuya de cuerpo entero.",
     "placeholderReady": "Toca Generar para ver el resultado.",
-    "placeholderTitle": "Tu look aparece aquí"
+    "placeholderTitle": "Tu look aparece aquí",
+    "store": {
+      "title": "Mira esta prenda en ti",
+      "description": "La prenda de la tienda ya está elegida. Confirma tu foto y genera la imagen.",
+      "piece": "Prenda elegida en la tienda",
+      "loading": "Buscando la prenda en la tienda...",
+      "change": "Cambiar en la tienda",
+      "unavailable": "Esta prenda no está disponible para la prueba ahora.",
+      "seeStore": "Ver las prendas de la tienda",
+      "error": "La tienda no respondió ahora. Tu elección sigue guardada en esta página.",
+      "retry": "Intentar de nuevo",
+      "photo": "Tu foto",
+      "photoHint": "Vamos a usar esta foto. Para cambiarla, elige otra de cuerpo entero, de frente.",
+      "changePhoto": "Cambiar foto",
+      "choosePhoto": "Elegir mi foto",
+      "generate": "Generar prueba con esta foto",
+      "placeholder": "Confirma tu foto y toca generar.",
+      "note": "La imagen es una simulación de estilo: no mide talla ni calce.",
+      "buy": "Comprar esta prenda",
+      "signInTitle": "Entra para probarte la prenda",
+      "signInDescription": "El probador necesita una cuenta. Después de entrar, vuelves directo a la prenda que elegiste.",
+      "backToStore": "Volver a la tienda",
+      "verifyEmail": "Después de confirmar, vuelves a la prenda que elegiste en la tienda.",
+      "onboarding": "Después de este registro, vuelves a la prenda que elegiste en la tienda."
+    }
   },
   "history": {
     "title": "Historial de Interacciones",

@@ -35,16 +35,17 @@ describe('wardrobe image utilities', () => {
     // Canvas stub that honours the requested format, like Chromium does.
     const stubCanvas = (encode) => {
         const drawImage = vi.fn();
+        const context = { drawImage, fillRect: vi.fn() };
         const canvas = {
             width: 0,
             height: 0,
-            getContext: () => ({ drawImage }),
+            getContext: () => context,
             toBlob: (callback, mimeType, quality) => callback(encode(mimeType, quality)),
         };
         const bitmap = { width: 1600, height: 800, close: vi.fn() };
         vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(bitmap));
         vi.spyOn(document, 'createElement').mockReturnValue(canvas);
-        return { canvas, drawImage, bitmap };
+        return { canvas, context, drawImage, bitmap };
     };
 
     it('creates a 320px WebP thumbnail while preserving aspect ratio', async () => {
@@ -89,6 +90,28 @@ describe('wardrobe image utilities', () => {
         expect(requested).toEqual(['image/webp', 'image/jpeg']);
         expect(thumbnail.name).toBe('terno-thumb.jpg');
         expect(thumbnail.type).toBe('image/jpeg');
+    });
+
+    // JPEG encodes transparency as black: a cut-out store photo reached the
+    // try-on as a black shirt on a black rectangle.
+    it('paints a light background under a cut-out photo before encoding it as JPEG', async () => {
+        const { canvas, context, drawImage } = stubCanvas((mimeType) => new Blob(['jpeg'], { type: mimeType }));
+
+        await compressImage(new File(['image'], 'camiseta.webp', { type: 'image/webp' }), 1024);
+
+        expect(context.fillRect).toHaveBeenCalledWith(0, 0, canvas.width, canvas.height);
+        expect(context.fillStyle).toBe('#F4F4F2');
+        // Under what was drawn, so an opaque photo does not change.
+        expect(context.globalCompositeOperation).toBe('destination-over');
+        expect(drawImage.mock.invocationCallOrder[0]).toBeLessThan(context.fillRect.mock.invocationCallOrder[0]);
+    });
+
+    it('keeps the transparency of a format that has it', async () => {
+        const { context } = stubCanvas((mimeType) => new Blob(['webp'], { type: mimeType }));
+
+        await createWardrobeThumbnail(new File(['image'], 'camiseta.webp', { type: 'image/webp' }));
+
+        expect(context.fillRect).not.toHaveBeenCalled();
     });
 
     describe('cropImage', () => {

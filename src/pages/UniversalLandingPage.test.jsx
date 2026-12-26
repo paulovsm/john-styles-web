@@ -1,12 +1,23 @@
 import React from 'react';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import UniversalLandingPage from './UniversalLandingPage';
 import { ExperienceProvider } from '../experience/ExperienceContext';
+import { createFakeStorefront } from '../storefront/__fixtures__/fakeStorefront';
+import { clearCatalogCache } from '../storefront/storeApi';
+
+let shop;
+
+beforeEach(() => {
+    clearCatalogCache();
+    shop = createFakeStorefront();
+    vi.stubGlobal('fetch', shop.fetch);
+});
 
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     window.history.replaceState({}, '', '/');
     document.head.querySelector('meta[name="robots"]')?.remove();
 });
@@ -37,7 +48,9 @@ describe('UniversalLandingPage', () => {
         expect(screen.getByRole('heading', { name: 'experienceV2.hero.title' })).toBeInTheDocument();
         expect(screen.getByText('experienceV2.john.role')).toBeInTheDocument();
         expect(screen.getByAltText('experienceV2.john.avatarAlt')).toBeInTheDocument();
-        expect(screen.getAllByText('experienceV2.solutions.conceptBadge')).toHaveLength(2);
+        // Only the subscription is still a concept; the store sells.
+        expect(screen.getAllByText('experienceV2.solutions.conceptBadge')).toHaveLength(1);
+        expect(screen.getByText('experienceV2.solutions.liveBadge')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /experienceV2.hero.cta/ })).toHaveAttribute('href', '/login');
         expect(screen.getByRole('heading', { name: 'experienceV2.journal.title' })).toBeInTheDocument();
     });
@@ -59,6 +72,52 @@ describe('UniversalLandingPage', () => {
         expect(Boolean(screen.queryByText('experienceV2.previewBadge'))).toBe(preview);
         expect(screen.getByRole('link', { name: /experienceV2.hero.cta/ })).toHaveAttribute('href', preview ? `${path}/login` : '/login');
         expect(screen.getByRole('link', { name: 'Blog' })).toHaveAttribute('href', preview ? `${path}/blog` : '/blog');
+    });
+
+    describe('ways into the store', () => {
+        const open = () => render(<MemoryRouter><UniversalLandingPage /></MemoryRouter>);
+        const siteHeader = () => document.querySelector('.universal-header');
+        const storeBlock = () => screen.getByRole('region', { name: 'experienceV2.store.title' });
+
+        it('offers the store in the header, first in the hero and again along the page', () => {
+            open();
+            within(siteHeader()).getAllByRole('link', { name: 'experienceV2.nav.store' })
+                .forEach((link) => expect(link).toHaveAttribute('href', '/loja'));
+
+            const hero = screen.getByRole('region', { name: 'experienceV2.hero.title' });
+            expect(within(hero).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/loja', '/login']);
+
+            const closing = screen.getByRole('region', { name: 'experienceV2.final.title' });
+            [storeBlock(), closing].forEach((area) => {
+                expect(within(area).getByRole('link', { name: 'experienceV2.store.cta' })).toHaveAttribute('href', '/loja');
+            });
+            expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'experienceV2.nav.store' })).toHaveAttribute('href', '/loja');
+        });
+
+        it('keeps the store outside the mobile menu, so it never needs a second tap', () => {
+            open();
+            const menu = screen.getByRole('navigation', { name: 'experienceV2.nav.label' });
+            const outside = within(siteHeader()).getAllByRole('link', { name: 'experienceV2.nav.store' })
+                .filter((link) => !menu.contains(link));
+            expect(outside).toHaveLength(1);
+        });
+
+        it('shows the pieces on sale with the price the store answers', async () => {
+            open();
+            const modal = await within(storeBlock()).findByRole('link', { name: /Camiseta Tech Modal/ });
+            expect(modal).toHaveAttribute('href', '/loja/camiseta-tech-modal-trabalho');
+            expect(modal).toHaveTextContent(/R\$\s169,90/);
+            expect(within(storeBlock()).getAllByRole('heading', { level: 3 }).map((title) => title.textContent))
+                .toEqual(['Camiseta Algodão Egípcio', 'Camiseta Tech Modal', 'Polo Piquet Pima Lisa']);
+        });
+
+        it('shows no piece and no price when the store does not answer, and keeps the way in', async () => {
+            shop.setCatalogDown(true);
+            open();
+            await waitFor(() => expect(storeBlock().querySelector('.universal-pieces')).toBeNull());
+            expect(storeBlock()).not.toHaveTextContent('R$');
+            expect(within(storeBlock()).getAllByRole('link')).toHaveLength(1);
+        });
     });
 
     describe('mobile menu dismissal', () => {

@@ -4,7 +4,7 @@ import Button from '../components/common/Button';
 import Loading from '../components/common/Loading';
 import Card from '../components/common/Card';
 import UsageCounter from '../components/common/UsageCounter';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useWardrobeContext } from '../contexts/WardrobeContext';
 import { geminiService } from '../services/api/geminiService';
 import { CloudUpload, AutoAwesome, Check, IosShare } from '@mui/icons-material';
@@ -28,6 +28,12 @@ import { useExperience } from '../experience/ExperienceContext';
 import JohnSignature from '../components/common/JohnSignature';
 import { recordTryOnEvent } from '../services/storage/lookHistoryService';
 import { LOOK_SOURCES, computeLookId, newJourneyId } from '../services/storage/lookHistoryModel';
+import StorePieceCard from '../components/tryon/StorePieceCard';
+import { readTryOnLink } from '../storefront/tryOnLink';
+import { tryOnPiece } from '../storefront/tryOnPiece';
+import { useStoreProduct } from '../storefront/useCatalog';
+
+const PHOTO_ACCEPT = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
 
 
 
@@ -45,7 +51,18 @@ export default function TryOnPage() {
     const experience = useExperience();
     const [userPhotoPreview, setUserPhotoPreview] = useState('');
     const [savingPhoto, setSavingPhoto] = useState(false);
+    // Opened from a product page of the store (`?loja=…`): the piece arrives
+    // chosen, so the page only asks for the photo. No wardrobe selection, saved
+    // outfits or advanced request, and `selectedItems` stays empty, which also
+    // keeps the store piece out of the wardrobe's outfits and look history.
+    const storeLink = readTryOnLink(location.search);
+    const fromStore = Boolean(storeLink);
+    const storeState = useStoreProduct(storeLink?.handle);
+    const storePiece = fromStore && storeState.status === 'ready' ? tryOnPiece(storeState.data, storeLink) : null;
+    const photoInputRef = useRef(null);
     const [selectedItems, setSelectedItems] = useState([]);
+    // What the image is generated from.
+    const pieces = fromStore ? [storePiece?.item].filter(Boolean) : selectedItems;
     const [generatedImage, setGeneratedImage] = useState('');
     const [generating, setGenerating] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -236,11 +253,11 @@ export default function TryOnPage() {
 
     // ── Saved outfits (reusable item combinations) ──
     React.useEffect(() => {
-        if (!currentUser) return;
+        if (!currentUser || fromStore) return;
         firestoreService.getOutfits(currentUser.uid).then((list) => {
             if (list) setOutfits(list);
         });
-    }, [currentUser]);
+    }, [currentUser, fromStore]);
 
     const handleSaveOutfit = async () => {
         if (selectedItems.length === 0 || !currentUser) return;
@@ -347,18 +364,20 @@ export default function TryOnPage() {
     // Advanced mode can stand on its own: a described look needs no wardrobe
     // piece, and the API already accepts zero item images — only the prompt is
     // required server-side.
-    const hasLookSource = selectedItems.length > 0 || hasAdvancedPrompt;
+    const hasLookSource = pieces.length > 0 || hasAdvancedPrompt;
     const canGenerate = !!userPhotoPreview && hasLookSource;
 
     // The result panel used to ask for a photo and an item no matter what was
     // already done, so it kept requesting things the user had just provided.
-    const emptyStateKey = canGenerate
-        ? 'tryOn.placeholderReady'
-        : !userPhotoPreview && !hasLookSource
-            ? 'tryOn.placeholderNeedsBoth'
-            : userPhotoPreview
-                ? 'tryOn.placeholderNeedsItem'
-                : 'tryOn.placeholderNeedsPhoto';
+    const emptyStateKey = fromStore
+        ? 'tryOn.store.placeholder'
+        : canGenerate
+            ? 'tryOn.placeholderReady'
+            : !userPhotoPreview && !hasLookSource
+                ? 'tryOn.placeholderNeedsBoth'
+                : userPhotoPreview
+                    ? 'tryOn.placeholderNeedsItem'
+                    : 'tryOn.placeholderNeedsPhoto';
 
     const handleGenerate = async () => {
         if (!canGenerate) return;
@@ -378,14 +397,14 @@ export default function TryOnPage() {
 
         try {
             const prompt = buildTryOnPrompt({
-                items: selectedItems,
+                items: pieces,
                 customRequest: hasAdvancedPrompt ? customPrompt : '',
             });
 
             // Convert to inline base64 for the API, RE-COMPRESSED so the combined
             // payload (photo + items) stays under the serverless body limit.
             const itemImages = await Promise.all(
-                selectedItems.map(item => toCompressedDataUrl(item.image))
+                pieces.map(item => toCompressedDataUrl(item.image))
             );
             const userImageData = await toCompressedDataUrl(userPhotoPreview);
             const imageUrl = await geminiService.generateImage(prompt, userImageData, itemImages);
@@ -444,23 +463,25 @@ export default function TryOnPage() {
                 <div className="mb-6 border-l-[3px] border-brand-gold pl-4">
                     <JohnSignature compact className="mb-4" />
                     <h1 className="text-xl font-serif font-bold text-brand-navy sm:text-2xl">
-                        {t('experienceV2.tryOn.title')}
+                        {t(fromStore ? 'tryOn.store.title' : 'experienceV2.tryOn.title')}
                     </h1>
                     <p className="mt-2 max-w-2xl text-sm leading-6 text-grey-medium">
-                        {t('experienceV2.tryOn.description')}
+                        {t(fromStore ? 'tryOn.store.description' : 'experienceV2.tryOn.description')}
                     </p>
                 </div>
             ) : (
-                <h1 className="text-xl sm:text-2xl font-serif font-bold text-brand-navy mb-6">{t('tryOn.title')}</h1>
+                <h1 className="text-xl sm:text-2xl font-serif font-bold text-brand-navy mb-6">{t(fromStore ? 'tryOn.store.title' : 'tryOn.title')}</h1>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Left Column: Inputs */}
                 <div className="space-y-6">
+                    {fromStore && <StorePieceCard state={storeState} piece={storePiece} />}
+
                     {/* Step 1: Upload User Photo */}
                     <Card>
                         <Card.Body>
-                            <Card.Title as="h2" className="mb-4">{t('tryOn.uploadPhoto')}</Card.Title>
+                            <Card.Title as="h2" className="mb-4">{t(fromStore ? 'tryOn.store.photo' : 'tryOn.uploadPhoto')}</Card.Title>
                             <div className="flex justify-center px-6 pt-5 pb-6 border-2 border-grey-light border-dashed rounded-md relative">
                                 {userPhotoPreview ? (
                                     <div className="relative">
@@ -470,16 +491,19 @@ export default function TryOnPage() {
                                                 {t('common.saving', 'Salvando...')}
                                             </span>
                                         )}
-                                        <button
-                                            onClick={() => { setUserPhotoPreview(''); updateProfile({ modelPhotoUrl: null }); }}
-                                            aria-label={t('common.remove', 'Remover')}
-                                            className="absolute top-0 right-0 -mt-2 -mr-2 grid h-11 w-11 place-items-center bg-white-pure rounded-full shadow-md text-grey-medium hover:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
-                                        >
-                                            <span className="sr-only">{t('common.remove', 'Remover')}</span>
-                                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                        </button>
+                                        {/* From the store the photo is swapped below, never deleted from the profile. */}
+                                        {!fromStore && (
+                                            <button
+                                                onClick={() => { setUserPhotoPreview(''); updateProfile({ modelPhotoUrl: null }); }}
+                                                aria-label={t('common.remove', 'Remover')}
+                                                className="absolute top-0 right-0 -mt-2 -mr-2 grid h-11 w-11 place-items-center bg-white-pure rounded-full shadow-md text-grey-medium hover:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                                            >
+                                                <span className="sr-only">{t('common.remove', 'Remover')}</span>
+                                                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                        )}
                                     </div>
                                 ) : (
                                     <label htmlFor="user-photo-upload" className="w-full h-full flex flex-col items-center justify-center cursor-pointer">
@@ -488,7 +512,7 @@ export default function TryOnPage() {
                                             <div className="flex text-sm text-grey-medium justify-center">
                                                 <span className="relative bg-white-pure rounded-md font-medium text-brand-navy hover:text-brand-navy focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-brand-navy">
                                                     <span>{t('wardrobe.addModal.uploadImage')}</span>
-                                                    <input id="user-photo-upload" name="user-photo-upload" type="file" className="sr-only" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
+                                                    <input ref={photoInputRef} id="user-photo-upload" name="user-photo-upload" type="file" className="sr-only" accept={PHOTO_ACCEPT} onChange={handlePhotoChange} />
                                                 </span>
                                             </div>
                                             <p className="text-xs text-grey-medium">{t('tryOn.uploadPhotoDescription')}</p>
@@ -496,138 +520,151 @@ export default function TryOnPage() {
                                     </label>
                                 )}
                             </div>
+                            {fromStore && userPhotoPreview && (
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                                    <p className="min-w-0 flex-1 basis-48 text-sm text-grey-medium">{t('tryOn.store.photoHint')}</p>
+                                    <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-brand-navy px-5 py-2 text-sm font-semibold text-brand-navy hover:bg-grey-light focus-within:ring-2 focus-within:ring-brand-navy focus-within:ring-offset-2">
+                                        {t('tryOn.store.changePhoto')}
+                                        <input type="file" className="sr-only" accept={PHOTO_ACCEPT} onChange={handlePhotoChange} />
+                                    </label>
+                                </div>
+                            )}
                             {photoError && (
                                 <p role="alert" className="mt-2 text-sm text-status-error-content">{photoError}</p>
                             )}
                         </Card.Body>
                     </Card>
 
-                    {/* Step 2: Select Items */}
-                    <Card>
-                        <Card.Body>
-                            <Card.Title as="h2" className="mb-4">{t('tryOn.selectItem')}</Card.Title>
-                            {items.length === 0 ? (
-                                <p className="text-sm text-grey-medium">{t('tryOn.noItemsWardrobe')}</p>
-                            ) : (
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-h-64 overflow-y-auto">
-                                    {items.map((item) => {
-                                        const isSelected = selectedItems.some(i => i.id === item.id);
-                                        return (
-                                            <button
-                                                key={item.id}
-                                                type="button"
-                                                aria-pressed={isSelected}
-                                                onClick={() => handleItemClick(item)}
-                                                className={`block w-full text-left cursor-pointer border-2 rounded-md overflow-hidden relative ${isSelected ? 'border-brand-navy ring-2 ring-brand-navy ring-opacity-50' : 'border-transparent'
-                                                    }`}
-                                            >
-                                                <img src={getWardrobeThumbnailUrl(item)} alt={item.name} loading="lazy" className="w-full h-24 object-cover" />
-                                                <p className="break-words p-1 text-center text-xs lg:truncate">{item.name}</p>
-                                                {isSelected && (
-                                                    <div className="absolute top-1 right-1 bg-brand-navy text-white-pure rounded-full p-0.5">
-                                                        <Check style={{ fontSize: 12 }} />
-                                                    </div>
-                                                )}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                            {selectedItems.length > 0 && (
-                                <div className="mt-4 pt-4 border-t border-grey-light">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <p className="text-sm font-medium text-brand-navy">{t('tryOn.selectedItems', 'Peças selecionadas:')}</p>
-                                        <Button variant="text" className="text-xs py-1" onClick={handleSaveOutfit} disabled={savingOutfit}>
-                                            {savingOutfit ? <Loading type="spinner" size={14} className="mr-1" /> : null}
-                                            {t('tryOn.saveOutfit', 'Salvar look')}
-                                        </Button>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        {/* A pre-selection or saved outfit can bring in pieces the
-                                            filtered grid above does not show, so each chip carries its
-                                            own remove button — the grid can't deselect what it hides. */}
-                                        {selectedItems.map(item => (
-                                            <span key={item.id} className="inline-flex items-center rounded-full text-xs font-medium bg-brand-navy/10 text-brand-navy">
-                                                <span className="py-0.5 pl-2.5">{item.category}: {item.name}</span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setSelectedItems((prev) => prev.filter((i) => i.id !== item.id))}
-                                                    aria-label={`${t('common.remove', 'Remover')} ${item.name}`}
-                                                    className="grid place-items-center h-11 w-11 shrink-0 rounded-full hover:text-status-error-content active:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
-                                                >
-                                                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                                                </button>
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {outfits.length > 0 && (
-                                <div className="mt-4 pt-4 border-t border-grey-light">
-                                    <p className="text-sm font-medium text-brand-navy mb-2">{t('tryOn.myOutfits', 'Meus looks')}</p>
-                                    <div className="flex flex-wrap gap-2">
-                                        {outfits.map((outfit) => (
-                                            <span key={outfit.id} className="inline-flex items-center rounded-full text-xs font-medium bg-brand-gold/15 text-brand-gold-dark">
-                                                <button type="button" onClick={() => applyOutfit(outfit)} className="min-h-11 max-w-[160px] break-words rounded-md py-1.5 pl-3 pr-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy lg:truncate" title={outfit.name}>
-                                                    {outfit.name}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDeleteOutfit(outfit)}
-                                                    aria-label={t('common.delete', 'Excluir')}
-                                                    className="grid place-items-center h-11 w-11 shrink-0 hover:text-status-error-content active:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
-                                                >
-                                                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                                                </button>
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </Card.Body>
-                    </Card>
-
-                    {/* Step 3: Advanced Mode */}
-                    <div ref={advancedRef} className="scroll-mt-4">
-                    <Card>
-                        <Card.Body>
-                            <div className="flex items-center justify-between mb-4">
-                                <Card.Title as="h2" className="mb-0">{t('tryOn.advancedMode')}</Card.Title>
-                                <label className="relative inline-flex items-center cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={advancedMode}
-                                        onChange={(e) => setAdvancedMode(e.target.checked)}
-                                        className="sr-only peer"
-                                    />
-                                    <div className="w-11 h-6 bg-grey-light peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-navy/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white-pure after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white-pure after:border-grey-light after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-navy"></div>
-                                </label>
-                            </div>
-                            {advancedMode && (
-                                <div className="space-y-2">
-                                    <label className="block text-sm font-medium text-grey-dark">
-                                        {t('tryOn.customPrompt')}
-                                    </label>
-                                    <textarea
-                                        value={customPrompt}
-                                        onChange={(e) => setCustomPrompt(e.target.value)}
-                                        placeholder={t('tryOn.customPromptPlaceholder')}
-                                        className="theme-control w-full px-3 py-2 border border-control-border rounded-md shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:border-brand-navy sm:text-sm min-h-[100px]"
-                                    />
-                                    <p className="text-xs text-grey-medium">
-                                        {t('tryOn.customPromptHelp')}
-                                    </p>
-                                    {selectedItems.length === 0 && (
-                                        <p className="text-xs text-grey-medium">
-                                            {t('tryOn.advancedWithoutItems')}
-                                        </p>
+                    {!fromStore && (
+                        <>
+                            {/* Step 2: Select Items */}
+                            <Card>
+                                <Card.Body>
+                                    <Card.Title as="h2" className="mb-4">{t('tryOn.selectItem')}</Card.Title>
+                                    {items.length === 0 ? (
+                                        <p className="text-sm text-grey-medium">{t('tryOn.noItemsWardrobe')}</p>
+                                    ) : (
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-h-64 overflow-y-auto">
+                                            {items.map((item) => {
+                                                const isSelected = selectedItems.some(i => i.id === item.id);
+                                                return (
+                                                    <button
+                                                        key={item.id}
+                                                        type="button"
+                                                        aria-pressed={isSelected}
+                                                        onClick={() => handleItemClick(item)}
+                                                        className={`block w-full text-left cursor-pointer border-2 rounded-md overflow-hidden relative ${isSelected ? 'border-brand-navy ring-2 ring-brand-navy ring-opacity-50' : 'border-transparent'
+                                                            }`}
+                                                    >
+                                                        <img src={getWardrobeThumbnailUrl(item)} alt={item.name} loading="lazy" className="w-full h-24 object-cover" />
+                                                        <p className="break-words p-1 text-center text-xs lg:truncate">{item.name}</p>
+                                                        {isSelected && (
+                                                            <div className="absolute top-1 right-1 bg-brand-navy text-white-pure rounded-full p-0.5">
+                                                                <Check style={{ fontSize: 12 }} />
+                                                            </div>
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     )}
-                                </div>
-                            )}
-                        </Card.Body>
-                    </Card>
-                    </div>
+                                    {selectedItems.length > 0 && (
+                                        <div className="mt-4 pt-4 border-t border-grey-light">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <p className="text-sm font-medium text-brand-navy">{t('tryOn.selectedItems', 'Peças selecionadas:')}</p>
+                                                <Button variant="text" className="text-xs py-1" onClick={handleSaveOutfit} disabled={savingOutfit}>
+                                                    {savingOutfit ? <Loading type="spinner" size={14} className="mr-1" /> : null}
+                                                    {t('tryOn.saveOutfit', 'Salvar look')}
+                                                </Button>
+                                            </div>
+                                            <div className="flex flex-wrap gap-2">
+                                                {/* A pre-selection or saved outfit can bring in pieces the
+                                                    filtered grid above does not show, so each chip carries its
+                                                    own remove button — the grid can't deselect what it hides. */}
+                                                {selectedItems.map(item => (
+                                                    <span key={item.id} className="inline-flex items-center rounded-full text-xs font-medium bg-brand-navy/10 text-brand-navy">
+                                                        <span className="py-0.5 pl-2.5">{item.category}: {item.name}</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedItems((prev) => prev.filter((i) => i.id !== item.id))}
+                                                            aria-label={`${t('common.remove', 'Remover')} ${item.name}`}
+                                                            className="grid place-items-center h-11 w-11 shrink-0 rounded-full hover:text-status-error-content active:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                                                        >
+                                                            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                                        </button>
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {outfits.length > 0 && (
+                                        <div className="mt-4 pt-4 border-t border-grey-light">
+                                            <p className="text-sm font-medium text-brand-navy mb-2">{t('tryOn.myOutfits', 'Meus looks')}</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {outfits.map((outfit) => (
+                                                    <span key={outfit.id} className="inline-flex items-center rounded-full text-xs font-medium bg-brand-gold/15 text-brand-gold-dark">
+                                                        <button type="button" onClick={() => applyOutfit(outfit)} className="min-h-11 max-w-[160px] break-words rounded-md py-1.5 pl-3 pr-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy lg:truncate" title={outfit.name}>
+                                                            {outfit.name}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeleteOutfit(outfit)}
+                                                            aria-label={t('common.delete', 'Excluir')}
+                                                            className="grid place-items-center h-11 w-11 shrink-0 hover:text-status-error-content active:text-status-error-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                                                        >
+                                                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                                        </button>
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </Card.Body>
+                            </Card>
+
+                            {/* Step 3: Advanced Mode */}
+                            <div ref={advancedRef} className="scroll-mt-4">
+                            <Card>
+                                <Card.Body>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <Card.Title as="h2" className="mb-0">{t('tryOn.advancedMode')}</Card.Title>
+                                        <label className="relative inline-flex items-center cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={advancedMode}
+                                                onChange={(e) => setAdvancedMode(e.target.checked)}
+                                                className="sr-only peer"
+                                            />
+                                            <div className="w-11 h-6 bg-grey-light peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-navy/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white-pure after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white-pure after:border-grey-light after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-navy"></div>
+                                        </label>
+                                    </div>
+                                    {advancedMode && (
+                                        <div className="space-y-2">
+                                            <label className="block text-sm font-medium text-grey-dark">
+                                                {t('tryOn.customPrompt')}
+                                            </label>
+                                            <textarea
+                                                value={customPrompt}
+                                                onChange={(e) => setCustomPrompt(e.target.value)}
+                                                placeholder={t('tryOn.customPromptPlaceholder')}
+                                                className="theme-control w-full px-3 py-2 border border-control-border rounded-md shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:border-brand-navy sm:text-sm min-h-[100px]"
+                                            />
+                                            <p className="text-xs text-grey-medium">
+                                                {t('tryOn.customPromptHelp')}
+                                            </p>
+                                            {selectedItems.length === 0 && (
+                                                <p className="text-xs text-grey-medium">
+                                                    {t('tryOn.advancedWithoutItems')}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </Card.Body>
+                            </Card>
+                            </div>
+                        </>
+                    )}
 
                     {/* Error/Success Message Display */}
                     {(errorMessage || successMessage) && (
@@ -644,15 +681,23 @@ export default function TryOnPage() {
                         </div>
                     )}
 
-                    <Button
-                        variant="primary"
-                        className="w-full py-3"
-                        disabled={!canGenerate || generating || !!retryAfter}
-                        onClick={handleGenerate}
-                    >
-                        {generating ? <Loading type="spinner" size={20} className="mr-2" /> : <AutoAwesome className="mr-2" />}
-                        {t('tryOn.generate')}
-                    </Button>
+                    {fromStore && !userPhotoPreview ? (
+                        // The photo is the only thing left to do, so the main button does it.
+                        <Button variant="primary" className="w-full py-3" onClick={() => photoInputRef.current?.click()}>
+                            {t('tryOn.store.choosePhoto')}
+                        </Button>
+                    ) : (
+                        <Button
+                            variant="primary"
+                            className="w-full py-3"
+                            disabled={!canGenerate || generating || !!retryAfter}
+                            onClick={handleGenerate}
+                        >
+                            {generating ? <Loading type="spinner" size={20} className="mr-2" /> : <AutoAwesome className="mr-2" />}
+                            {t(fromStore ? 'tryOn.store.generate' : 'tryOn.generate')}
+                        </Button>
+                    )}
+                    {fromStore && <p className="text-center text-sm text-grey-medium">{t('tryOn.store.note')}</p>}
                     <UsageCounter limitType="lookGeneration" refreshKey={usageRefresh} className="text-center" />
                 </div>
 
@@ -680,6 +725,14 @@ export default function TryOnPage() {
                                 </div>
                             </div>
                             <div className="mt-4 flex flex-wrap justify-center gap-3">
+                                {storePiece && (
+                                    <Link
+                                        to={storePiece.path}
+                                        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-brand-navy px-5 py-3 text-sm font-semibold text-white-pure hover:bg-opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2"
+                                    >
+                                        {t('tryOn.store.buy')}
+                                    </Link>
+                                )}
                                 <Button variant="outline" onClick={() => setGeneratedImage('')}>
                                     {t('tryOn.tryAnother')}
                                 </Button>
@@ -688,7 +741,7 @@ export default function TryOnPage() {
                                     {t('tryOn.share', 'Compartilhar')}
                                 </Button>
                                 <Button
-                                    variant="primary"
+                                    variant={fromStore ? 'outline' : 'primary'}
                                     onClick={handleSaveToGallery}
                                     disabled={saving || saved}
                                     className={saved ? "bg-status-success border-status-success hover:bg-status-success" : ""}

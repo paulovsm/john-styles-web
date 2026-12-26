@@ -35,6 +35,16 @@ describe('PrivacyPolicyPage', () => {
         expect(limitedUse).toMatch(/não são usados para publicidade/);
     });
 
+    it('covers the store: what leaves the device, and what never does', () => {
+        render(<PrivacyPolicyPage />);
+        const store = screen.getByRole('heading', { name: 'Loja Fleek Authority' });
+        expect(store).toHaveAttribute('id', 'loja');
+        const text = textOf();
+        expect(text).toMatch(/No seu aparelho guardamos só o número e o link da sacola/);
+        expect(text).toMatch(/o CEP vai para a Nuvemshop .* Nós não guardamos o CEP/);
+        expect(text).toMatch(/Esses números não são enviados nem guardados/);
+    });
+
     it('states that the history is deleted with the account', () => {
         render(<PrivacyPolicyPage />);
         expect(textOf()).toMatch(/O histórico de looks e peças é mantido enquanto a conta existir e é excluído junto com ela/);

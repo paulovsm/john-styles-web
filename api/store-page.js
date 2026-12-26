@@ -1,21 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getProduct, getProducts, isValidProductKey } from './_storefront.js';
-import { STORE_HOME_DESCRIPTION, STORE_HOME_TITLE, STORE_ROBOTS, productPageMeta, storeHomeMeta } from '../src/storefront/seo.js';
-import { STORE_PATH } from '../src/storefront/config.js';
+import { getProduct, getProducts } from './_storefront.js';
+import { STATIC_HEAD, storeHomeBody, storeMissingBody, storeProductBody, storeUnavailableBody } from './_storeBody.js';
+import { missingProductMeta, productPageMeta, storeHomeMeta, storeUnavailableMeta } from '../src/storefront/seo.js';
+import { SITE_URL } from '../src/utils/seo.js';
 
 /**
- * Server-rendered <head> for /loja and /loja/:handle (rewritten here by
- * vercel.json). The body stays the SPA from dist/index.html; only title,
- * description, robots, canonical, Open Graph, Twitter and JSON-LD are
- * replaced, so link previews and non-JS crawlers see the real product.
+ * The HTML of /loja and /loja/:handle (rewritten here by vercel.json). It is
+ * the app's own page from dist/index.html with the store's <head> (title,
+ * description, robots, canonical, Open Graph, Twitter, JSON-LD) and, beside the
+ * app's root, the page as text and links for whoever does not run JavaScript.
  *
- * Honesty rule: price and availability in the JSON-LD only ever come from a
- * live (or briefly cached) Storefront answer. If the API fails, the page goes
- * out with the generic store meta and no Product data at all.
+ * Honesty rule: price and availability only ever come from a live (or briefly
+ * remembered) Storefront answer. If the API fails, the page goes out as 503
+ * with no product data at all: people still get the app and its own error
+ * screen, and search engines keep what they knew instead of indexing it.
  */
 
-const FALLBACK_ORIGIN = 'https://fleekauthority.com';
+const CDN_CACHE = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
+const RETRY_AFTER_SECONDS = 300;
 let cachedTemplate;
 
 function template() {
@@ -28,12 +31,8 @@ export function resetTemplateCache() {
     cachedTemplate = undefined;
 }
 
-function originFor(req) {
-    if (process.env.PUBLIC_SITE_URL) return process.env.PUBLIC_SITE_URL.replace(/\/$/, '');
-    const host = req.headers['x-forwarded-host'] || req.headers.host;
-    const protocol = req.headers['x-forwarded-proto'] || (host?.includes('localhost') ? 'http' : 'https');
-    return host ? `${protocol}://${host}` : FALLBACK_ORIGIN;
-}
+/** Never the request's Host: whoever sends the request writes that header. */
+const siteOrigin = () => (process.env.PUBLIC_SITE_URL || SITE_URL).replace(/\/$/, '');
 
 export function escapeHtml(value = '') {
     return String(value)
@@ -46,28 +45,34 @@ export function escapeHtml(value = '') {
 
 /** Replaces the page-specific head tags of the SPA template with `meta`. */
 export function injectHead(html, meta, origin) {
-    const canonical = new URL(meta.canonical, origin).href;
-    const image = meta.image ? new URL(meta.image, origin).href : `${origin}/og.jpg`;
-    const json = JSON.stringify(meta.structuredData).replace(/</g, '\\u003c');
+    const canonical = escapeHtml(new URL(meta.canonical, origin).href);
+    const image = escapeHtml(new URL(meta.image || '/og.jpg', origin).href);
+    const title = escapeHtml(meta.title);
+    const description = escapeHtml(meta.description || '');
+    const imageAlt = escapeHtml(meta.imageAlt || '');
     const tags = [
-        `<title>${escapeHtml(meta.title)}</title>`,
-        `<meta name="description" content="${escapeHtml(meta.description)}" />`,
+        `<title>${title}</title>`,
+        `<meta name="description" content="${description}" />`,
         `<meta name="robots" content="${escapeHtml(meta.robots)}" />`,
-        `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
-        `<meta property="og:type" content="${meta.ogType || 'website'}" />`,
+        `<link rel="canonical" href="${canonical}" />`,
+        '<meta property="og:type" content="website" />',
         '<meta property="og:site_name" content="Fleek Authority" />',
-        `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
-        `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
-        `<meta property="og:url" content="${escapeHtml(canonical)}" />`,
+        `<meta property="og:title" content="${title}" />`,
+        `<meta property="og:description" content="${description}" />`,
+        `<meta property="og:url" content="${canonical}" />`,
         '<meta property="og:locale" content="pt_BR" />',
-        `<meta property="og:image" content="${escapeHtml(image)}" />`,
-        `<meta property="og:image:alt" content="${escapeHtml(meta.imageAlt || '')}" />`,
+        `<meta property="og:image" content="${image}" />`,
+        meta.imageSize && `<meta property="og:image:width" content="${meta.imageSize.width}" />`,
+        meta.imageSize && `<meta property="og:image:height" content="${meta.imageSize.height}" />`,
+        `<meta property="og:image:alt" content="${imageAlt}" />`,
         '<meta name="twitter:card" content="summary_large_image" />',
-        `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`,
-        `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
-        `<meta name="twitter:image" content="${escapeHtml(image)}" />`,
-        `<script id="page-structured-data" type="application/ld+json">${json}</script>`,
-    ].join('\n  ');
+        `<meta name="twitter:title" content="${title}" />`,
+        `<meta name="twitter:description" content="${description}" />`,
+        `<meta name="twitter:image" content="${image}" />`,
+        `<meta name="twitter:image:alt" content="${imageAlt}" />`,
+        meta.structuredData
+            && `<script id="page-structured-data" type="application/ld+json">${JSON.stringify(meta.structuredData).replace(/</g, '\\u003c')}</script>`,
+    ].filter(Boolean).join('\n  ');
 
     const stripped = html
         .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
@@ -80,14 +85,31 @@ export function injectHead(html, meta, origin) {
     return stripped.replace('</head>', () => `  ${tags}\n</head>`);
 }
 
-function genericStoreMeta(path, origin) {
-    return {
-        ...storeHomeMeta([], origin),
-        title: STORE_HOME_TITLE,
-        description: STORE_HOME_DESCRIPTION,
-        canonical: path,
-        robots: STORE_ROBOTS,
-    };
+/** Puts the text version of the page right after the app's root. */
+export function injectBody(html, body) {
+    return html
+        .replace('</head>', () => `  ${STATIC_HEAD}\n</head>`)
+        .replace(/<div id="root">\s*<\/div>/, (root) => `${root}\n  ${body}`);
+}
+
+/** What to answer for an address: status, head and text. */
+async function pageFor(handle) {
+    try {
+        const { value: product, stale } = handle ? await getProduct(handle) : {};
+        const { value: products, stale: staleList } = await getProducts();
+        return {
+            status: 200,
+            cacheable: !(stale || staleList),
+            meta: product ? productPageMeta(product) : storeHomeMeta(products),
+            body: product ? storeProductBody(product, products) : storeHomeBody(products),
+        };
+    } catch (error) {
+        if (error?.code === 'NOT_FOUND' || error?.code === 'INVALID_INPUT') {
+            return { status: 404, meta: missingProductMeta(handle), body: storeMissingBody() };
+        }
+        console.error('Store page without catalog:', error?.message);
+        return { status: 503, meta: storeUnavailableMeta(handle), body: storeUnavailableBody() };
+    }
 }
 
 export default async function handler(req, res) {
@@ -104,39 +126,10 @@ export default async function handler(req, res) {
         return res.status(500).send('Store page unavailable');
     }
 
-    const origin = originFor(req);
-    const handle = typeof req.query?.handle === 'string' ? req.query.handle : '';
-    let meta;
-    let status = 200;
-    let cacheable = true;
-
-    try {
-        if (!handle) {
-            const { value, stale } = await getProducts();
-            meta = storeHomeMeta(value, origin);
-            cacheable = !stale;
-        } else if (!isValidProductKey(handle)) {
-            status = 404;
-        } else {
-            const { value, stale } = await getProduct(handle);
-            meta = productPageMeta(value, origin);
-            cacheable = !stale;
-        }
-    } catch (error) {
-        if (error?.code === 'NOT_FOUND') status = 404;
-        else cacheable = false;
-    }
-
-    if (status === 404) {
-        meta = { ...genericStoreMeta(`${STORE_PATH}/${handle}`, origin), title: 'Peça não encontrada | Fleek Authority', robots: 'noindex, nofollow' };
-        cacheable = false;
-    } else if (!meta) {
-        meta = genericStoreMeta(handle ? `${STORE_PATH}/${handle}` : STORE_PATH, origin);
-    }
-
+    const handle = String([req.query?.handle].flat()[0] || '');
+    const { status, cacheable = false, meta, body } = await pageFor(handle);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', cacheable
-        ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
-        : 'no-store');
-    return res.status(status).send(req.method === 'HEAD' ? '' : injectHead(html, meta, origin));
+    res.setHeader('Cache-Control', cacheable ? CDN_CACHE : 'no-store');
+    if (status === 503) res.setHeader('Retry-After', String(RETRY_AFTER_SECONDS));
+    return res.status(status).send(req.method === 'HEAD' ? '' : injectBody(injectHead(html, meta, siteOrigin()), body));
 }

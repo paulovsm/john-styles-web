@@ -1,8 +1,10 @@
 # Loja headless Fleek Authority — proposição do protótipo
 
-> **Status:** proposição (Fase 1) — escrita antes do código. A Fase 2 implementa
-> exatamente o que está aqui; o que mudar durante a implementação volta para
-> este arquivo na seção [Desvios da implementação](#desvios-da-implementação).
+> **Status:** histórico. As seções 1 a 7 são a proposição da Fase 1, escrita
+> antes do código. O que mudou na implementação está em
+> [Desvios da implementação](#desvios-da-implementação). A loja foi lançada em
+> 23/12/2026 (PR 43) e a revisão crítica do dia 24 mudou partes deste desenho:
+> para saber o que vale hoje, leia [`loja-revisao-critica.md`](loja-revisao-critica.md).
 >
 > **Autores:** Claude Code com Napoleon (agente do Guilherme). Revisão: PV.
 >
@@ -10,8 +12,8 @@
 
 ## 1. O problema em uma frase
 
-A Fleek vende **três peças** (Camiseta Algodão Egípcio R$ 139,90, Camiseta Tech
-Modal R$ 139,90, Polo Piquet Pima Lisa R$ 249,99), em **preto e azul marinho**,
+A Fleek vende **três peças** (Camiseta Algodão Egípcio R$ 169,90, Camiseta Tech
+Modal R$ 169,90, Polo Piquet Pima Lisa R$ 249,99), em **preto e azul marinho**,
 com **~19 unidades em estoque no total**, para um homem que precisa resolver a
 semana de trabalho. A loja Nuvemshop (tema Amazonas) apresenta isso como um
 catálogo genérico. A nova loja precisa fazer uma coisa: **levar esse homem da
@@ -67,9 +69,8 @@ converter **com três produtos e estoque baixo**:
    montador parte do **tamanho do cliente**, monta a semana **só com o que há
    em estoque naquele tamanho**, mostra explicitamente o que falta ("Polo
    marinho M esgotada — trocamos por preto") e adiciona tudo à sacola numa
-   chamada só. Sem desconto inventado: o kit custa a soma das peças. **Para
-   produção recomendo** um preço de kit real criado como promoção na
-   Nuvemshop — sem incentivo, o kit é só conveniência.
+   chamada só. Os valores já saem com o desconto progressivo, que é uma
+   promoção real da Nuvemshop (ver `loja-revisao-critica.md`).
 
 4. **Custo por uso pode soar como justificativa de preço caro.** Mantemos, mas
    como **uma linha** na página do produto, com a premissa explícita ("usando
@@ -223,7 +224,7 @@ Ordem do DOM (= ordem visual no mobile):
 |---|---|
 | Provador gerando imagem sem conta | Exige endpoint anônimo, limite, moderação e orçamento de IA. Desenho ainda não aprovado para produção. |
 | Login/conta na loja, lista de desejos | A conta é do John Styles; a loja não precisa dela para vender. |
-| Preço de kit / cupom / desconto Pix | Regra comercial vive na Nuvemshop; não calculamos nem inventamos desconto. |
+| Cupom / desconto Pix | Regra comercial vive na Nuvemshop; não inventamos desconto. O desconto progressivo entrou depois (ver `loja-revisao-critica.md`). |
 | Trocar o link "Loja" da landing e publicar domínio | Decisão de lançamento (PV/Guilherme). |
 | Busca, filtros, páginas de categoria/ocasião | Três produtos; categorias de ocasião ficam para SEO futuro. |
 | Inglês/espanhol | Catálogo e checkout são em português. Textos da loja em pt-BR; i18n quando houver demanda. |
@@ -348,6 +349,9 @@ Regras:
 
 ### 5.6 Visual
 
+> Substituído em 24/12: a loja usa os tokens globais do app, com fundo branco.
+> Ver `DESIGN.md` §7.5.
+
 - Escopo `.store` com tokens próprios documentados no `DESIGN.md`:
   `--store-canvas: #E8E9EB` (fundo uniforme), `--store-surface: #FFFFFF`
   (cards), `--store-ink: #111827` (texto e ação), `--store-muted` (apoio,
@@ -425,31 +429,36 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
    continuam visíveis (riscados), porque saber que o tamanho existe é
    informação.
 
-5. **Fotos:** todas as imagens são PNG 550 × 700 com fundo transparente
-   (recorte de modelo). O quadro é 11:14 com `object-fit: contain` sobre
-   superfície branca — uniforme e sem cortar a peça. O CDN da Nuvemshop
-   entrega WebP redimensionado trocando o sufixo do arquivo (`-320-0.webp`,
-   `-480-0.webp`, verificado): a vitrine baixa ~20 KB por foto em vez de
-   ~160 KB do PNG.
+5. **Fotos:** desde 23/12 são dez fotos do fornecedor Sua Fábrica, em PNG com
+   fundo transparente, escolhidas e aprovadas pelo Guilherme. O quadro é 11:14
+   com `object-fit: contain` sobre `--c-subtle`: uniforme e sem cortar a peça. O
+   CDN da Nuvemshop entrega WebP redimensionado trocando o sufixo do arquivo
+   (`-320-0.webp`, `-480-0.webp`, `-640-0.webp`), e a vitrine baixa cerca de
+   20 KB por foto. No painel, cada cor tem uma foto ligada, a da frente. O que
+   cada foto mostra, inclusive as costas, está em `PHOTO_VIEWS`
+   (`src/storefront/config.js`). Se os dois discordarem, vale o painel.
 
-6. **Descrição:** o HTML da Nuvemshop vem com marcação colada do Word. A
-   loja não injeta HTML de terceiros (`dangerouslySetInnerHTML`): converte em
-   parágrafos de texto, separa "Composição:" (usada no comparativo) e remove
-   "Código do produto / Ref".
+6. **Descrição:** as três peças têm texto próprio, aprovado pelo Guilherme, em
+   `PRODUCT_EDITORIAL` (`src/storefront/config.js`). Uma peça nova, sem texto
+   próprio, mostra a descrição da Nuvemshop, que vem com marcação colada do Word.
+   A loja não injeta HTML de terceiros (`dangerouslySetInnerHTML`): converte em
+   parágrafos de texto e remove "Código do produto / Ref". "Composição:" sai do
+   texto e aparece em linha própria, só na página do produto, nunca nos blocos da
+   página inicial.
 
-7. **Produto acessível por handle:** `GET /products/{handle}` funciona, então
-   a URL da loja usa o mesmo slug da Nuvemshop (`/loja/<handle>`), o que
-   facilita redirecionar as URLs antigas no lançamento.
+7. **Produto pelo endereço:** a URL da loja usa o mesmo slug da Nuvemshop
+   (`/loja/<handle>`), o que facilita redirecionar as URLs antigas. O servidor
+   procura o produto na lista que já tem em memória: endereço inventado não vira
+   consulta à API.
 
 8. **Botões da loja** usam classes próprias (`.st-btn`, raio 4 px, conforme
    `DESIGN.md` §4.6) em vez de `components/common/Button` (pill, dívida
    conhecida). Convergir os dois quando o `Button` adotar o raio do sistema.
 
-9. **Primeira pintura espera o Firebase Auth.** As rotas da loja ficam dentro
-   do `AuthProvider` do `App.jsx`, que só renderiza filhos depois do primeiro
-   `onAuthStateChanged` — o mesmo custo que a landing já paga. Não mudei o
-   `App` para não alterar comportamento existente. Próximo passo de
-   performance: montar a loja fora dos providers do app.
+9. **A loja não espera o Firebase Auth** (desde 24/12). As rotas continuam dentro
+   do `AuthProvider`, mas quem entra por `/loja` vê a página antes da resposta do
+   login. As telas que precisam da sessão esperam por conta própria
+   (`ProtectedRoute`, `AdminRoute`). A página inicial ainda espera.
 
 10. **`/loja#semana` e outras âncoras** só existem depois que o catálogo
     chega; a página rola até a âncora quando os dados carregam.
@@ -461,9 +470,7 @@ O que a API real mostrou na Fase 2 e mudou o desenho (respostas capturadas em
 - **Validar com a Fleek** os textos de política (`STORE_FAQ`,
   `TRUST_POINTS` em `src/storefront/config.js`): prazo de troca, cuidados de
   lavagem, formas de pagamento.
-- **Fotos na Nuvemshop:** a Camiseta Algodão Egípcio tem uma foto por cor
-  (sem costas/detalhe); a polo tem uma foto de detalhe na cor Verde Escuro,
-  que está sem estoque e aparece na galeria como foto neutra. Reordenar e
-  completar as fotos no painel resolve sem código.
+- **Fotos na Nuvemshop:** o Algodão Egípcio tem só a frente, e nenhuma peça tem
+  foto de detalhe.
 - Os `alt` das imagens vêm vazios da API; a loja gera um texto a partir do
   nome e da cor. Preencher o alt no painel melhora SEO de imagem.

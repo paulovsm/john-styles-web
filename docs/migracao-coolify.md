@@ -14,8 +14,9 @@ o roteamento por arquivo da Vercel (`api/<nome>.js` → `/api/<nome>`).
 
 O que a Vercel fazia implicitamente e some na migração:
 
-1. **Servir estáticos + rewrites.** `server.js` não tem `express.static`, nem as rotas
-   `/blog`, `/blog/:slug`, `/sitemap.xml`, nem o fallback SPA → `index.html`.
+1. **Servir estáticos.** `server.js` não tem `express.static` nem o fallback SPA →
+   `index.html`. As rotas de página (`/blog`, `/loja`, `/sitemap.xml`…) já saem da lista
+   de `vercel.json`.
 2. **Normalizar `x-forwarded-for` na edge.** O rate limit confia no *primeiro* item do
    header — correto atrás da Vercel, **inseguro** atrás do Traefik do Coolify.
 3. **CDN compartilhada.** `s-maxage` / `stale-while-revalidate` viram no-op sem CDN.
@@ -38,10 +39,12 @@ existem — só acrescenta camadas em volta, **nesta ordem**:
    imagem de 8 MB decodificada, que em base64 dá ~10.9 MB e estoura o limite atual. Some
    também o teto de 4.5 MB da Vercel.
 3. Rotas `/api/*` via `registerRoutes()` (código atual, inalterado).
-4. **Rewrites** que hoje vivem em `vercel.json:5-16`, reusando os handlers já importados:
-   - `/blog` e `/blog/:slug` → handler de [`api/blog-page.js`](../api/blog-page.js),
-     setando `req.query.slug` a partir de `req.params.slug`.
-   - `/sitemap.xml` → handler de [`api/sitemap.js`](../api/sitemap.js).
+4. **Rewrites**: já resolvidos por `registerRewrites()`, que lê de `vercel.json` as regras
+   que levam a uma função e as registra antes das rotas `/api/*`. Uma lista só para os
+   dois ambientes: `/blog`, `/blog/:slug`, `/sitemap.xml`, `/loja`, `/loja/:handle` e
+   `/loja/:handle/foto.png`. Sem isso a loja sairia com o título, a prévia e o endereço
+   oficial da página inicial, e sem nenhum produto no HTML. Conferir depois do cutover:
+   `curl -s https://fleekauthority.com/loja | grep '<title>'` responde com o título da loja.
 5. `express.static(dist)` com `index: false` e cache diferenciado via `setHeaders`:
    `dist/assets/**` (nomes com hash do Vite, ex. `index-BC7iK-6f.js`) →
    `public, max-age=31536000, immutable`; o resto (`og.jpg`, `robots.txt`, `landing/`,
@@ -106,7 +109,7 @@ apagar sem querer. Vale também um `throw` na inicialização se o servidor subi
 
 Definir `PUBLIC_SITE_URL=https://fleekauthority.com`. Sem ela, `api/sitemap.js:5-6` e
 `api/blog-page.js:38-39` montam canonical/Open Graph a partir do header `Host`, que o
-cliente controla.
+cliente controla. A loja não usa esse header: sem a variável, vale o domínio oficial.
 
 ---
 
@@ -117,8 +120,9 @@ cliente controla.
 **Stage `build`** — `npm ci` completo (o Vite e o `@vitejs/plugin-react` estão em
 devDependencies), copia o source, declara os `ARG VITE_*` e roda `npm run build`.
 
-**Stage `runtime`** — `npm ci --omit=dev`, copia `dist/`, `api/`, `server.js`,
-`package.json`. `ENV NODE_ENV=production`, usuário não-root, `EXPOSE 3000`,
+**Stage `runtime`** — `npm ci --omit=dev`, copia `dist/`, `api/`, `src/`, `server.js`,
+`vercel.json` e `package.json`. O `src/` é obrigatório: as funções importam módulos dele
+(`src/utils/`, `src/storefront/`) e o servidor não sobe sem ele (`ERR_MODULE_NOT_FOUND`). `ENV NODE_ENV=production`, usuário não-root, `EXPOSE 3000`,
 `CMD ["node", "server.js"]`.
 
 ### ⚠️ O ponto que mais quebra essa migração: `VITE_*` são build-time

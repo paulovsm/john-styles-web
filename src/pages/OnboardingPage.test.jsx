@@ -20,7 +20,7 @@ vi.mock('react-i18next', () => ({
         i18n: { language: 'pt' },
     }),
 }));
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn(), useLocation: () => ({ search: '' }) }));
 vi.mock('../contexts/UserProfileContext', () => ({
     useUserProfileContext: () => ({ profile: {}, updateProfile }),
 }));

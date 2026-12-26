@@ -25,14 +25,28 @@ export function costPerUse(price, { usesPerWeek, weeks } = COST_PER_USE_PREMISE)
     return { value: Math.ceil((price / uses) * 100) / 100, uses, usesPerWeek, weeks };
 }
 
+/** "2026-12-26" → "26/12". Read as text: a Date would shift the day with the time zone. */
+function dayAndMonth(isoDate) {
+    const match = /^\d{4}-(\d{2})-(\d{2})$/.exec(isoDate || '');
+    return match ? `${match[2]}/${match[1]}` : '';
+}
+
 export function formatDeliveryWindow(option) {
-    if (option?.dateLabel) return option.dateLabel;
-    const { minDays, maxDays } = option || {};
+    const { minDate, maxDate, dateLabel, minDays, maxDays } = option || {};
+    const [from, to] = [dayAndMonth(minDate), dayAndMonth(maxDate)];
+    if (from && to) return from === to ? `Chega em ${from}` : `Chega entre ${from} e ${to}`;
+    if (dateLabel) return dateLabel;
     if (minDays === null || minDays === undefined) return '';
     if (maxDays === null || maxDays === undefined || maxDays === minDays) {
         return `${minDays} ${minDays === 1 ? 'dia útil' : 'dias úteis'}`;
     }
     return `${minDays} a ${maxDays} dias úteis`;
+}
+
+/** ['P', 'M', 'G'] → "P, M e G". */
+export function joinList(items) {
+    if (items.length < 2) return items.join('');
+    return `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`;
 }
 
 export function formatZip(value = '') {

@@ -136,7 +136,7 @@ Bônus: a tela de consentimento do Google passa a mostrar o domínio próprio em
 - A área **Usuários e admins** lista somente a equipe administrativa do blog e permite conceder ou remover acesso por e-mail. O usuário precisa ter entrado uma vez com Google antes de receber a permissão.
 - Permissões administrativas usam a custom claim `admin` do Firebase Auth, preservam outras claims do usuário e não permitem remover o último administrador.
 
-## Loja (protótipo headless)
+## Loja
 
 - Rotas públicas `/loja` e `/loja/:handle` (sem conta). A Nuvemshop continua
   dona de estoque, pagamento, frete e checkout; a loja usa a Storefront API
@@ -144,9 +144,16 @@ Bônus: a tela de consentimento do Google passa a mostrar o domínio próprio em
 - Catálogo via `/api/store` (cache curto + resposta real recente se a API
   cair; nunca um catálogo inventado). Sacola, frete e checkout chamam a
   Storefront API direto do navegador.
-- `STORE_INDEXABLE` em `src/storefront/config.js` mantém a loja `noindex` e
-  fora do sitemap até o lançamento.
-- Desenho, decisões e pendências: [`docs/loja-headless-prototipo.md`](docs/loja-headless-prototipo.md).
+- `api/store-page.js` entrega as páginas já com título, dados estruturados e o
+  texto inteiro no HTML, para buscadores e assistentes. Sem `PUBLIC_SITE_URL`,
+  vale o domínio oficial.
+- `/loja?sacola=<variante>-<quantidade>,<variante>-<quantidade>` abre a loja com
+  a sacola pronta para a pessoa conferir e pagar (`src/storefront/bagLink.js`).
+  Serve para assistentes de IA e para mandar por mensagem.
+- `STORE_INDEXABLE` em `src/storefront/config.js` liga ou desliga a loja nos
+  buscadores e no sitemap. Está ligada desde 23/12/2026.
+- O que vale hoje e por quê: [`docs/loja-revisao-critica.md`](docs/loja-revisao-critica.md).
+  Desenho original: [`docs/loja-headless-prototipo.md`](docs/loja-headless-prototipo.md).
 
 ## Licença
 [MIT](LICENSE)

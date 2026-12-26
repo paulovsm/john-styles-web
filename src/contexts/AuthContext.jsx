@@ -15,6 +15,7 @@ import i18n from 'i18next';
 import { auth, googleProvider, facebookProvider, appleProvider } from '../services/auth/firebaseConfig';
 import { needsEmailVerification } from '../utils/userIdentity';
 import { getCurrentExperience } from '../experience/experience';
+import { keepTryOn } from '../storefront/tryOnLink';
 
 /**
  * iOS Safari partitions the storage of the firebaseapp.com auth domain, so the
@@ -68,7 +69,9 @@ function continueSettings(path) {
     if (typeof window === 'undefined' || !window.location?.origin) return undefined;
     // Keep the preview (/teste-novo-app) inside the preview after the link.
     const base = getCurrentExperience().basename.replace(/\/$/, '');
-    return { url: `${window.location.origin}${base}${path}` };
+    // The link opens in another tab or browser: a store piece on its way to
+    // the try-on only gets there if it is in the address.
+    return { url: `${window.location.origin}${base}${keepTryOn(path, window.location.search)}` };
 }
 
 /**
@@ -89,6 +92,18 @@ async function withContinueUrl(send, path) {
     }
 }
 
+/**
+ * Whether this visit began in the store, which sells without an account and
+ * so does not wait for the session. On phones that wait includes a script from
+ * Google: when it hangs, the store would stay blank. Everything that does need
+ * the session waits for `loading` by itself (ProtectedRoute, AdminRoute).
+ */
+function beganInStore() {
+    const { pathname } = window.location;
+    const page = pathname.slice(getCurrentExperience(pathname).basename.replace(/\/$/, '').length);
+    return page === '/loja' || page.startsWith('/loja/');
+}
+
 const AuthContext = createContext();
 
 export function useAuth() {
@@ -98,6 +113,7 @@ export function useAuth() {
 export function AuthProvider({ children }) {
     const [currentUser, setCurrentUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [opensAtOnce] = useState(beganInStore);
     // Firebase mutates the same User object on reload()/updateProfile(), which
     // React can't see; bumping this re-renders consumers with the fresh fields.
     const [, setUserRevision] = useState(0);
@@ -230,7 +246,7 @@ export function AuthProvider({ children }) {
 
     return (
         <AuthContext.Provider value={value}>
-            {!loading && children}
+            {(opensAtOnce || !loading) && children}
         </AuthContext.Provider>
     );
 }
